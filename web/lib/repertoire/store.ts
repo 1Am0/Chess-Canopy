@@ -51,7 +51,6 @@ export interface RepertoireState {
   nodeId: string;
   /** Last child visited under each node, so "forward" follows the line you came back along. */
   trail: Record<string, string>;
-  evalOn: boolean;
   drill: DrillState | null;
   /** The import dialog: closed, or open on a tab. */
   importTab: ImportTab | null;
@@ -59,7 +58,6 @@ export interface RepertoireState {
   load: () => Promise<void>;
   setSide: (side: Color) => void;
   setMode: (mode: Mode) => void;
-  setEvalOn: (on: boolean) => void;
   setImport: (tab: ImportTab | null) => void;
   selectChapter: (id: string | null) => void;
   addChapter: (name: string) => Chapter;
@@ -160,7 +158,6 @@ export const useRepertoire = create<RepertoireState>()((set, get) => {
     chapterId: null,
     nodeId: ROOT,
     trail: {},
-    evalOn: false,
     drill: null,
     importTab: null,
 
@@ -182,7 +179,6 @@ export const useRepertoire = create<RepertoireState>()((set, get) => {
       set({ side, chapterId: first?.id ?? null, nodeId: ROOT, trail: {}, drill: null, mode: get().mode === "drill" ? "build" : get().mode });
     },
     setMode: (mode) => set({ mode, drill: mode === "build" ? null : get().drill }),
-    setEvalOn: (evalOn) => set({ evalOn }),
     setImport: (importTab) => set({ importTab }),
     selectChapter: (id) => set({ chapterId: id, nodeId: ROOT, trail: {} }),
 

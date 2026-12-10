@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Eraser, Gauge, Repeat2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Eraser, Repeat2 } from "lucide-react";
 import type { Color } from "@/lib/engine/types";
 import { useCurrentChapter, useRepertoire } from "@/lib/repertoire/store";
 import { ROOT } from "@/lib/repertoire/types";
 import { EvalBar } from "@/components/board/EvalBar";
+import { PlayerStrip } from "@/components/board/PlayerStrip";
 import { PaperSheet, Tape, UnderSheet } from "@/components/paper";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -28,7 +29,13 @@ const btn =
   "relative size-11 min-h-11 min-w-11 sm:size-9 sm:min-h-9 sm:min-w-9 rounded-none border-l-0 first:rounded-l-[2px] first:border-l last:rounded-r-[2px] hover:z-10 focus-visible:z-10";
 const group = "flex items-center";
 
-function Mat({ children }: { children: React.ReactNode }) {
+/**
+ * The explorer's board column, line for line: player strips above and below, the engine bar beside the board, and the
+ * controls under it, so the board is the same size and in the same place on both pages.
+ */
+function Mat({ fen, orientation, side, board, children }: { fen: string; orientation: Color; side: Color; board: React.ReactNode; children?: React.ReactNode }) {
+  const opp: Color = side === "white" ? "black" : "white";
+  const bottomIsYou = orientation === side;
   return (
     <div
       id="repertoire-board"
@@ -38,7 +45,17 @@ function Mat({ children }: { children: React.ReactNode }) {
       <PaperSheet className="flex flex-col gap-2 p-2 lg:p-2.5" data-testid="board-mat">
         <Tape variant="sage" angle={-3} seed="mat-l" className="hidden lg:block -top-1.5 left-5" />
         <Tape variant="sage" angle={3} seed="mat-r" className="hidden lg:block -top-1.5 right-5" />
-        {children}
+        <div data-testid="strip-top" className="pl-10 max-sm:hidden">
+          <PlayerStrip you={!bottomIsYou} color={bottomIsYou ? opp : side} />
+        </div>
+        <div className="flex gap-2">
+          <EvalBar fen={fen} orientation={orientation} />
+          <div className="relative min-w-0 flex-1 shadow-print">{board}</div>
+        </div>
+        <div data-testid="strip-bottom" className="pl-10">
+          <PlayerStrip you={bottomIsYou} color={bottomIsYou ? side : opp} />
+        </div>
+        <div className="pl-0 sm:pl-10">{children}</div>
       </PaperSheet>
     </div>
   );
@@ -49,8 +66,6 @@ function BuildBoard() {
   const ch = useCurrentChapter();
   const side = useRepertoire((s) => s.side);
   const nodeId = useRepertoire((s) => s.nodeId);
-  const evalOn = useRepertoire((s) => s.evalOn);
-  const setEvalOn = useRepertoire((s) => s.setEvalOn);
   const play = useRepertoire((s) => s.play);
   const toggleShape = useRepertoire((s) => s.toggleShape);
   const clearShapes = useRepertoire((s) => s.clearShapes);
@@ -96,23 +111,24 @@ function BuildBoard() {
   const atEnd = !node?.children.length;
 
   return (
-    <Mat>
-      <div className="flex gap-2">
-        {evalOn && <EvalBar fen={pos.fen} orientation={orientation} />}
-        <div className="relative min-w-0 flex-1 shadow-print">
-          <RepBoard
-            fen={pos.fen}
-            orientation={orientation}
-            lastMove={pos.lastMove}
-            onMove={(san) => (ch ? play(san) : false)}
-            movable={!!ch}
-            shapes={node?.shapes}
-            onDraw={ch ? toggleShape : undefined}
-            hints={showNext && !node?.shapes ? hints : []}
-            label={pos.label}
-          />
-        </div>
-      </div>
+    <Mat
+      fen={pos.fen}
+      orientation={orientation}
+      side={side}
+      board={
+        <RepBoard
+          fen={pos.fen}
+          orientation={orientation}
+          lastMove={pos.lastMove}
+          onMove={(san) => (ch ? play(san) : false)}
+          movable={!!ch}
+          shapes={node?.shapes}
+          onDraw={ch ? toggleShape : undefined}
+          hints={showNext && !node?.shapes ? hints : []}
+          label={pos.label}
+        />
+      }
+    >
       <div role="group" aria-label="Board controls" className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
         <div className={group}>
           <Tip label="Start (↑)">
@@ -142,7 +158,7 @@ function BuildBoard() {
               <ChevronsRight className={cn(!showNext && "opacity-40")} />
             </Button>
           </Tip>
-          <Tip label="Clear drawings on this position">
+          <Tip label="Clear drawings. Right-drag draws an arrow, right-click a circle (Shift red, Alt blue, Ctrl yellow)">
             <Button variant="outline" size="icon" className={btn} onClick={clearShapes} disabled={!node?.shapes} aria-label="Clear drawings">
               <Eraser />
             </Button>
@@ -152,16 +168,8 @@ function BuildBoard() {
               <Repeat2 />
             </Button>
           </Tip>
-          <Tip label={evalOn ? "Hide engine evaluation" : "Show engine evaluation"}>
-            <Button variant="outline" size="icon" className={btn} onClick={() => setEvalOn(!evalOn)} aria-pressed={evalOn} aria-label="Engine evaluation">
-              <Gauge />
-            </Button>
-          </Tip>
         </div>
       </div>
-      <p className="text-xs text-muted-foreground max-sm:hidden">
-        Play moves to add them. Right-drag to draw an arrow, right-click for a circle (Shift red, Alt blue, Ctrl yellow).
-      </p>
     </Mat>
   );
 }
@@ -191,8 +199,11 @@ function DrillBoard() {
   const bad = drill?.phase === "wrong" && drill.tried ? squaresOf(node?.fen ?? pos.fen, drill.tried)?.to : null;
 
   return (
-    <Mat>
-      <div className="relative min-w-0 flex-1 shadow-print">
+    <Mat
+      fen={pos.fen}
+      orientation={side}
+      side={side}
+      board={
         <RepBoard
           fen={pos.fen}
           orientation={side}
@@ -206,7 +217,9 @@ function DrillBoard() {
           badSquare={bad ?? null}
           label={pos.label}
         />
-      </div>
+      }
+    >
+      <p className="flex h-9 items-center text-xs text-muted-foreground">Find your move. The board answers for the opponent.</p>
     </Mat>
   );
 }

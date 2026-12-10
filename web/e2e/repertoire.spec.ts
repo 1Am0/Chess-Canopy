@@ -23,7 +23,7 @@ test("build a chapter on the board, branch, annotate, and it survives a reload",
   await page.getByRole("button", { name: "Main line" }).click();
 
   await page.reload();
-  await expect(page.getByRole("button", { name: /^Italian/ })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Chapter" })).toContainText("Italian");
   await expect(tree.getByRole("button", { name: /Bb5!\?/ })).toBeVisible();
   await expect(tree.getByText("Ruy instead")).toBeVisible();
 });
@@ -40,16 +40,17 @@ test("PGN import keeps every variation, and drill grades your moves", async ({ p
   await expect(page.getByRole("radio", { name: "Repertoire as Black" })).toHaveAttribute("data-state", "on");
   await expect(page.getByTestId("move-tree").getByRole("button", { name: /Nc3/ })).toBeVisible();
 
-  await page.getByRole("button", { name: "Drill Caro" }).click();
+  await page.getByRole("button", { name: "Chapter options" }).click();
+  await page.getByRole("menuitem", { name: "Drill this chapter" }).click();
   await expect(page.getByRole("heading", { name: "Your move" })).toBeVisible(); // the board played 1. e4
   await move(page, "e7", "e5");
   await expect(page.getByRole("heading", { name: "e5 is not in your repertoire" })).toBeVisible();
   await move(page, "c7", "c6");
   await expect(page.getByRole("heading", { name: "Your move" })).toBeVisible();
   await move(page, "d7", "d5");
-  // 3. e5 or 3. Nc3
-  await expect(page.getByRole("heading", { name: /Your move|Line complete/ })).toBeVisible();
-  if (await page.getByRole("heading", { name: "Your move" }).isVisible()) {
+  // the board answers 3. e5 or 3. Nc3 after a short pause
+  await expect(page.getByRole("img", { name: /Position after 3\./ })).toBeVisible();
+  {
     if (await sq(page, "e5").locator("[data-piece]").count()) await move(page, "c8", "f5");
     else await move(page, "d5", "e4");
   }
@@ -119,7 +120,8 @@ test("connect Lichess, filter and pick several studies, choose chapters, import"
   await expect(page.getByText("3 of 3 chapters selected")).toBeVisible();
   await page.getByRole("checkbox", { name: "Alapin Nf6" }).click();
   await page.getByRole("button", { name: "Import 2 chapters" }).click();
-  await expect(page.getByRole("button", { name: /^Alapin main/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Advance/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Alapin Nf6/ })).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Chapter" }).click();
+  await expect(page.getByRole("option", { name: /^Alapin main/ })).toBeVisible();
+  await expect(page.getByRole("option", { name: /^Advance/ })).toBeVisible();
+  await expect(page.getByRole("option", { name: /^Alapin Nf6/ })).toHaveCount(0);
 });

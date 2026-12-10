@@ -1341,3 +1341,38 @@
 [data-testid="board"] [data-piece] {
   will-change: transform;
 }
+
+/* Repertoire move tree (components/repertoire/MoveTree.tsx): guide lines from a row's fold toggle down to each line under it. */
+.move-tree .tree-branches {
+  margin-left: 7.5px;
+  padding-left: 14px;
+}
+.move-tree .tree-branches > .tree-row::before,
+.move-tree .tree-branches > .tree-row::after {
+  content: "";
+  position: absolute;
+  left: -14px;
+  border-color: color-mix(in oklab, var(--foreground) 35%, transparent);
+  pointer-events: none;
+}
+.move-tree .tree-branches > .tree-row::before {
+  top: 0;
+  height: 100%;
+  border-left-width: 1px;
+}
+.move-tree .tree-branches > .tree-row:last-child::before {
+  height: 12px;
+}
+.move-tree .tree-branches > .tree-row::after {
+  top: 12px;
+  width: 12px;
+  border-top-width: 1px;
+}
+.move-tree > .tree-branches {
+  margin-left: 0;
+  padding-left: 0;
+}
+.move-tree > .tree-branches > .tree-row::before,
+.move-tree > .tree-branches > .tree-row::after {
+  display: none;
+}

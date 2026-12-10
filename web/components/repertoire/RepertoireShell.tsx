@@ -9,6 +9,8 @@ import { BOARD_COLUMN, LoadingShell } from "@/components/layout/AppShell";
 import { ImportProvider } from "@/components/players/ImportProvider";
 import { ImportDialog } from "@/components/players/ImportDialog";
 import { PlayerManager } from "@/components/players/PlayerManager";
+import { FilterSheet } from "@/components/filters/FilterSheet";
+import { ShortcutsDialog } from "@/components/layout/ShortcutsDialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { RepBoardColumn } from "@/components/repertoire/RepBoardColumn";
 import { RepPanel } from "@/components/repertoire/RepPanel";
@@ -62,6 +64,8 @@ export function RepertoireShell() {
           <RepImportDialog />
           <ImportDialog />
           <PlayerManager />
+          <FilterSheet />
+          <ShortcutsDialog />
         </div>
       </ImportProvider>
     </TooltipProvider>

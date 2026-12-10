@@ -12,6 +12,10 @@ import { SoundToggle } from "@/components/layout/SoundToggle";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { TornEdge } from "@/components/paper";
 import { RAIL_BTN, RAIL_LABEL, RAIL_LABEL_LG } from "@/components/layout/rail";
+import { cn } from "@/lib/utils";
+
+/** The current page's rail link: pressed into the strip. */
+const ACTIVE = "bg-[color-mix(in_oklab,var(--primary)_14%,transparent)] text-ink border-[color-mix(in_oklab,var(--primary)_45%,transparent)]";
 
 function Kbd({ children }: { children: React.ReactNode }) {
   return (
@@ -62,7 +66,20 @@ export function Header({ showTools, page = "explorer" }: { showTools: boolean; p
           {showTools && <div className="min-w-0 shrink lg:shrink-0" data-testid="player-switcher"><PlayerSwitcher /></div>}
           <div className="ml-auto flex shrink-0 items-center gap-1.5 max-sm:gap-2 lg:ml-0 lg:min-h-0 lg:flex-1 lg:flex-col lg:items-stretch">
             {showTools && <ImportIndicator />}
-            {showTools && page === "explorer" && (
+            {/* The two pages, always in the same place; the current one is marked. */}
+            <Button asChild variant="chit" size="sm" className={cn("max-sm:hidden", RAIL_BTN, page === "explorer" && ACTIVE)}>
+              <Link href={explorerHref} aria-label="Explorer" aria-current={page === "explorer" ? "page" : undefined}>
+                <Compass />
+                <span className={RAIL_LABEL_LG}>Explorer</span>
+              </Link>
+            </Button>
+            <Button asChild variant="chit" size="sm" className={cn("max-sm:hidden", RAIL_BTN, page === "repertoire" && ACTIVE)}>
+              <Link href={repertoireHref} aria-label="Repertoire" aria-current={page === "repertoire" ? "page" : undefined}>
+                <BookMarked />
+                <span className={RAIL_LABEL_LG}>Repertoire</span>
+              </Link>
+            </Button>
+            {showTools && (
               <Button
                 variant="chit"
                 size="sm"
@@ -85,34 +102,15 @@ export function Header({ showTools, page = "explorer" }: { showTools: boolean; p
                 <span className={RAIL_LABEL}>Import</span>
               </Button>
             )}
-            {/* Phones: the explorer header is full, so the Repertoire link lives in the More menu there. */}
-            {page === "explorer" && (
-              <Button asChild variant="chit" size="sm" className={`max-sm:hidden ${RAIL_BTN}`}>
-                <Link href={repertoireHref} aria-label="Repertoire">
-                  <BookMarked />
-                  <span className={RAIL_LABEL_LG}>Repertoire</span>
-                </Link>
-              </Button>
-            )}
-            {page === "repertoire" && (
-              <Button asChild variant="chit" size="sm" className={`max-sm:h-11 max-sm:min-w-11 max-sm:px-3 ${RAIL_BTN}`}>
-                <Link href={explorerHref} aria-label="Explorer">
-                  <Compass />
-                  <span className={RAIL_LABEL_LG}>Explorer</span>
-                </Link>
-              </Button>
-            )}
-            <MoreMenu repertoireHref={page === "explorer" ? repertoireHref : undefined} shortcuts={page === "explorer"} />
+            <MoreMenu page={page} explorerHref={explorerHref} repertoireHref={repertoireHref} />
             <div className="flex items-center gap-1.5 max-sm:contents lg:mt-auto lg:flex-col lg:items-stretch">
               <SoundToggle className={`max-sm:hidden ${RAIL_BTN}`} label="Sound" />
               <ThemeToggle className={`max-sm:hidden ${RAIL_BTN}`} label="Dark mode" />
-              {page === "explorer" && (
-                <Button variant="chit" size="icon" className={`max-sm:hidden ${RAIL_BTN}`} onClick={() => setUi({ shortcutsOpen: true })} aria-label="Keyboard shortcuts">
-                  <HelpCircle />
-                  <span className={RAIL_LABEL_LG}>Shortcuts</span>
-                  <Kbd>?</Kbd>
-                </Button>
-              )}
+              <Button variant="chit" size="icon" className={`max-sm:hidden ${RAIL_BTN}`} onClick={() => setUi({ shortcutsOpen: true })} aria-label="Keyboard shortcuts">
+                <HelpCircle />
+                <span className={RAIL_LABEL_LG}>Shortcuts</span>
+                <Kbd>?</Kbd>
+              </Button>
             </div>
           </div>
         </div>
