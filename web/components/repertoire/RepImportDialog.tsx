@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowDownAZ, Clock, ExternalLink, Loader2, Search } from "lucide-react";
+import { ArrowDownAZ, BookOpen, Clock, ExternalLink, Loader2, Search } from "lucide-react";
 import type { Color } from "@/lib/engine/types";
 import { connectWithToken, disconnect, listStudies, startLogin, useLichessAuth, type StudyMeta } from "@/lib/repertoire/lichess-auth";
 import { fetchStudyPgn, parseStudyUrl, StudyFetchError } from "@/lib/repertoire/lichess-study";
 import { gameName, gameSide, parsePgn, type ParsedGame } from "@/lib/repertoire/pgn";
 import { useCurrentChapter, useRepertoire, type ImportTab } from "@/lib/repertoire/store";
+import { suggestNames } from "@/lib/repertoire/opening-name";
 import { ROOT } from "@/lib/repertoire/types";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -348,7 +349,29 @@ function Preview({ found, onBack, onDone }: { found: Found[]; onBack: () => void
   const [sideChoice, setSideChoice] = useState<Color | "auto">(anySide ? "auto" : side);
   const [into, setInto] = useState<"new" | "current">("new");
 
-  const rows = useMemo(() => found.map((f, i) => ({ i, name: gameName(f.game, `Chapter ${i + 1}`), side: gameSide(f.game), group: f.group, ...count(f.game) })), [found]);
+  const original = useMemo(() => found.map((f, i) => gameName(f.game, `Chapter ${i + 1}`)), [found]);
+  const [names, setNames] = useState<string[]>(original);
+  const [fromOpenings, setFromOpenings] = useState(false);
+  const [naming, setNaming] = useState(false);
+  const rows = useMemo(() => found.map((f, i) => ({ i, name: names[i], side: gameSide(f.game), group: f.group, ...count(f.game) })), [found, names]);
+
+  const toggleNames = async () => {
+    if (fromOpenings) {
+      setNames(original);
+      setFromOpenings(false);
+      return;
+    }
+    setNaming(true);
+    try {
+      const suggested = await suggestNames(found.map((f) => f.game.nodes));
+      setNames(original.map((n, i) => suggested[i] ?? n));
+      setFromOpenings(true);
+      const missed = suggested.filter((x) => !x).length;
+      if (missed) toast(`${missed} ${missed === 1 ? "chapter has" : "chapters have"} no named opening before ${missed === 1 ? "it splits" : "they split"}; kept the original name.`);
+    } finally {
+      setNaming(false);
+    }
+  };
   const q = query.trim().toLowerCase();
   const shown = rows.filter((r) => !q || r.name.toLowerCase().includes(q) || r.group?.toLowerCase().includes(q));
   const picked = rows.filter((r) => on[r.i]);
@@ -361,7 +384,7 @@ function Preview({ found, onBack, onDone }: { found: Found[]; onBack: () => void
     const merge = into === "current" && current;
     const n = importGames(
       chosen.map((f) => f.game),
-      { side: sideChoice, into: merge ? current.id : "new", sources: chosen.map((f) => f.source) },
+      { side: sideChoice, into: merge ? current.id : "new", sources: chosen.map((f) => f.source), names: names.filter((_, i) => on[i]) },
     );
     toast.success(merge ? `Merged ${n} ${n === 1 ? "game" : "games"} into “${current.name}”.` : `Added ${n} ${n === 1 ? "chapter" : "chapters"}.`);
     onDone();
@@ -373,15 +396,29 @@ function Preview({ found, onBack, onDone }: { found: Found[]; onBack: () => void
       <div className="space-y-1.5">
         <div className="flex items-baseline justify-between gap-2">
           <p className="label-caps">
-            {picked.length} of {rows.length} {rows.length === 1 ? "chapter" : "chapters"} selected
+            {picked.length} of {rows.length} selected
           </p>
-          <button
-            type="button"
-            className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
-            onClick={() => setOn((o) => o.map((v, i) => (shown.some((r) => r.i === i) ? !allShown : v)))}
-          >
-            {allShown ? "Unselect" : "Select"} {q ? "shown" : "all"}
-          </button>
+          <span className="flex items-center gap-3">
+            <Button
+              type="button"
+              size="xs"
+              variant={fromOpenings ? "default" : "outline"}
+              aria-pressed={fromOpenings}
+              disabled={naming || into === "current"}
+              onClick={() => void toggleNames()}
+              title="Name each chapter after the opening where its lines split"
+            >
+              {naming ? <Loader2 className="animate-spin" /> : <BookOpen />}
+              Name from openings
+            </Button>
+            <button
+              type="button"
+              className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+              onClick={() => setOn((o) => o.map((v, i) => (shown.some((r) => r.i === i) ? !allShown : v)))}
+            >
+              {allShown ? "Unselect" : "Select"} {q ? "shown" : "all"}
+            </button>
+          </span>
         </div>
         {rows.length > 8 && (
           <div className="relative">
@@ -396,14 +433,23 @@ function Preview({ found, onBack, onDone }: { found: Found[]; onBack: () => void
             return (
               <li key={r.i}>
                 {heading && <p className="sticky top-0 z-[1] border-b border-rule bg-sheet-flat px-2.5 py-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">{heading}</p>}
-                <label className="flex cursor-pointer items-center gap-2.5 border-b border-rule px-2.5 py-1.5 last:border-b-0 hover:bg-[color-mix(in_oklab,var(--foreground)_4%,transparent)]">
-                  <Checkbox checked={on[r.i]} onCheckedChange={(v) => setOn((o) => o.map((x, k) => (k === r.i ? v === true : x)))} aria-label={r.name} />
-                  <span className="min-w-0 flex-1 truncate font-serif text-sm">{r.name}</span>
-                  <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                <div className="flex items-start gap-2 border-b border-rule px-2.5 py-1 last:border-b-0 hover:bg-[color-mix(in_oklab,var(--foreground)_4%,transparent)]">
+                  <Checkbox className="mt-1.5" checked={on[r.i]} onCheckedChange={(v) => setOn((o) => o.map((x, k) => (k === r.i ? v === true : x)))} aria-label={r.name} />
+                  <span className="min-w-0 flex-1">
+                  <input
+                    value={r.name}
+                    onChange={(e) => setNames((n) => n.map((x, k) => (k === r.i ? e.target.value : x)))}
+                    aria-label={`Name of chapter ${r.i + 1}`}
+                    title={r.name === original[r.i] ? r.name : `${r.name} (was “${original[r.i]}”)`}
+                    spellCheck={false}
+                    className="w-full truncate rounded-[2px] border border-transparent bg-transparent px-1 py-0.5 font-serif text-sm outline-none hover:border-rule-strong/50 focus:border-rule-strong focus:bg-sheet-flat"
+                  />
+                  <span className="block px-1 font-mono text-[11px] text-muted-foreground">
                     {r.side ? `${r.side === "white" ? "♔" : "♚"} · ` : ""}
                     {r.lines} {r.lines === 1 ? "line" : "lines"} · {r.moves} moves
                   </span>
-                </label>
+                  </span>
+                </div>
               </li>
             );
           })}
@@ -526,7 +572,7 @@ export function RepImportDialog() {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && close()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader kicker="Add lines">
           <DialogTitle className="font-serif text-xl font-semibold tracking-tight">Import openings</DialogTitle>
           <DialogDescription>Every variation, comment, glyph, arrow and circle comes along. Stored only in this browser.</DialogDescription>

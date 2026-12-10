@@ -64,7 +64,7 @@ export interface RepertoireState {
   renameChapter: (id: string, name: string) => void;
   deleteChapter: (id: string) => Promise<void>;
   moveChapter: (id: string, dir: -1 | 1) => void;
-  importGames: (games: ParsedGame[], opts: { side: Color | "auto"; into: "new" | string; source?: string; sources?: (string | undefined)[] }) => number;
+  importGames: (games: ParsedGame[], opts: { side: Color | "auto"; into: "new" | string; source?: string; sources?: (string | undefined)[]; names?: (string | undefined)[] }) => number;
 
   go: (nodeId: string) => void;
   play: (san: string) => boolean;
@@ -217,7 +217,7 @@ export const useRepertoire = create<RepertoireState>()((set, get) => {
       dbm.putChapters(changed).catch(() => {});
     },
 
-    importGames: (games, { side, into, source, sources }) => {
+    importGames: (games, { side, into, source, sources, names }) => {
       if (!games.length) return 0;
       if (into !== "new") {
         let ch = get().chapters.find((c) => c.id === into);
@@ -227,7 +227,7 @@ export const useRepertoire = create<RepertoireState>()((set, get) => {
         return games.length;
       }
       let order = Math.max(-1, ...get().chapters.map((c) => c.order)) + 1;
-      const made = games.map((g, i) => chapterFromGame(g, side === "auto" ? (gameSide(g) ?? get().side) : side, gameName(g, `Imported chapter ${i + 1}`), order++, sources?.[i] ?? source));
+      const made = games.map((g, i) => chapterFromGame(g, side === "auto" ? (gameSide(g) ?? get().side) : side, names?.[i]?.trim() || gameName(g, `Imported chapter ${i + 1}`), order++, sources?.[i] ?? source));
       const firstHere = made.find((c) => c.side === get().side) ?? made[0];
       set((s) => ({ chapters: [...s.chapters, ...made], side: firstHere.side, chapterId: firstHere.id, nodeId: ROOT, trail: {}, mode: "build", drill: null }));
       dbm.putChapters(made).catch((e) => toast.error(`Could not save: ${e instanceof Error ? e.message : String(e)}`));

@@ -117,11 +117,32 @@ test("connect Lichess, filter and pick several studies, choose chapters, import"
   await page.getByRole("button", { name: "Load 2 studies" }).click();
 
   expect(auth).toBe("Bearer lio_test");
-  await expect(page.getByText("3 of 3 chapters selected")).toBeVisible();
+  await expect(page.getByText("3 of 3 selected")).toBeVisible();
   await page.getByRole("checkbox", { name: "Alapin Nf6" }).click();
   await page.getByRole("button", { name: "Import 2 chapters" }).click();
   await page.getByRole("combobox", { name: "Chapter" }).click();
   await expect(page.getByRole("option", { name: /^Alapin main/ })).toBeVisible();
   await expect(page.getByRole("option", { name: /^Advance/ })).toBeVisible();
   await expect(page.getByRole("option", { name: /^Alapin Nf6/ })).toHaveCount(0);
+});
+
+test("Name from openings names chapters where their lines split, and names stay editable", async ({ page }) => {
+  await page.goto("/repertoire");
+  await page.getByRole("button", { name: "Import" }).first().click();
+  await page.getByRole("tab", { name: "PGN" }).click();
+  await page
+    .locator("#rep-pgn")
+    .fill(
+      '[Event "Ch 1"]\n\n1. e4 c5 2. Nf3 d6 3. c3 Nf6 (3... Nc6) *\n\n[Event "Ch 2"]\n\n1. e4 c5 2. Nf3 e6 3. c3 d5 (3... Nf6 4. e5 Nd5) *\n\n[Event "Ch 3"]\n\n1. e4 (1. d4) *',
+    );
+  await page.getByRole("button", { name: "Read PGN" }).click();
+  await page.getByRole("button", { name: "Name from openings" }).click();
+  await expect(page.getByLabel("Name of chapter 1")).toHaveValue("Sicilian Defense: Delayed Alapin Variation, with d6");
+  await expect(page.getByLabel("Name of chapter 2")).toHaveValue("Sicilian Defense: Delayed Alapin Variation, with e6");
+  await expect(page.getByLabel("Name of chapter 3")).toHaveValue("Ch 3"); // splits on move one: no name
+  await page.getByLabel("Name of chapter 2").fill("Delayed Alapin e6");
+  await page.getByRole("button", { name: "Import 3 chapters" }).click();
+  await page.getByRole("combobox", { name: "Chapter" }).click();
+  await expect(page.getByRole("option", { name: "Sicilian Defense: Delayed Alapin Variation, with d6" })).toBeVisible();
+  await expect(page.getByRole("option", { name: "Delayed Alapin e6" })).toBeVisible();
 });
