@@ -177,11 +177,10 @@ function BuildBoard() {
 /** Drill mode: the board plays the opponent; you find your moves. */
 function DrillBoard() {
   const drill = useRepertoire((s) => s.drill);
-  const chapters = useRepertoire((s) => s.chapters);
   const side = useRepertoire((s) => s.side);
   const drillMove = useRepertoire((s) => s.drillMove);
   const drillOpponent = useRepertoire((s) => s.drillOpponent);
-  const ch = chapters.find((c) => c.id === drill?.chapterId) ?? null;
+  const ch = drill?.tree ?? null;
   const nodeId = drill?.nodeId ?? ROOT;
   const pos = positionOf(ch, nodeId);
   const node = ch?.nodes[nodeId];

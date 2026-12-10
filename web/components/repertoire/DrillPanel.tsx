@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { ArrowRight, Eye, X } from "lucide-react";
 import { useRepertoire } from "@/lib/repertoire/store";
+import { cardIds, dueIn } from "@/lib/repertoire/drill";
 import { moveNumber, pathTo } from "@/lib/repertoire/tree";
 import { ROOT } from "@/lib/repertoire/types";
 import { Kicker } from "@/components/field";
@@ -21,12 +22,15 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: "go
 /** The drill: prompt, feedback, the line so far and the session score. */
 export function DrillPanel() {
   const drill = useRepertoire((s) => s.drill);
-  const chapters = useRepertoire((s) => s.chapters);
+  const cards = useRepertoire((s) => s.cards);
   const side = useRepertoire((s) => s.side);
   const next = useRepertoire((s) => s.drillNext);
   const reveal = useRepertoire((s) => s.drillReveal);
   const stop = useRepertoire((s) => s.stopDrill);
-  const ch = chapters.find((c) => c.id === drill?.chapterId) ?? null;
+  const ch = drill?.tree ?? null;
+  // Distinct moves in this drill: shared lines and transpositions counted once.
+  const ids = useMemo(() => cardIds(drill?.trees ?? []), [drill?.trees]);
+  const due = useMemo(() => dueIn(ids, cards), [ids, cards]);
 
   // Enter / Space: next line when one is complete.
   useEffect(() => {
@@ -44,13 +48,13 @@ export function DrillPanel() {
   const node = ch?.nodes[drill.nodeId];
   const line = ch ? pathTo(ch, drill.nodeId) : [];
   const answers = ch && node && drill.phase === "wrong" ? node.children.map((id) => ch.nodes[id].san) : [];
-  const scope = drill.scope.length > 1 ? `All ${side} chapters` : (ch?.name ?? "");
+  const scope = drill.scope === "side" ? `All ${side} chapters` : (ch?.name ?? "");
 
   let title: React.ReactNode;
   let body: React.ReactNode = null;
   if (drill.phase === "empty") {
     title = "Nothing to drill";
-    body = <p className="text-sm text-muted-foreground">Add some moves to {drill.scope.length > 1 ? "your chapters" : "this chapter"} first.</p>;
+    body = <p className="text-sm text-muted-foreground">Add some moves to {drill.scope === "side" ? "your chapters" : "this chapter"} first.</p>;
   } else if (drill.phase === "your-turn") {
     title = drill.nodeId === ROOT ? "Your move. How do you start?" : "Your move";
   } else if (drill.phase === "opponent") {
@@ -77,7 +81,9 @@ export function DrillPanel() {
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <Kicker>Drill · {scope}</Kicker>
-          {drill.scope.length > 1 && ch && <p className="truncate font-serif text-sm text-muted-foreground italic">{ch.name}</p>}
+          <p className="font-mono text-[11px] text-muted-foreground">
+            {ids.size} {ids.size === 1 ? "move" : "moves"} · {due} due
+          </p>
         </div>
         <Button size="sm" variant="outline" onClick={stop}>
           <X />

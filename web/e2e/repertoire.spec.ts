@@ -146,3 +146,23 @@ test("Name from openings names chapters where their lines split, and names stay 
   await expect(page.getByRole("option", { name: "Sicilian Defense: Delayed Alapin Variation, with d6" })).toBeVisible();
   await expect(page.getByRole("option", { name: "Delayed Alapin e6" })).toBeVisible();
 });
+
+test("drilling all chapters asks shared lines once and counts each move once", async ({ page }) => {
+  await page.goto("/repertoire");
+  await page.getByRole("button", { name: "Import" }).first().click();
+  await page.getByRole("tab", { name: "PGN" }).click();
+  await page.locator("#rep-pgn").fill('[Event "d6"]\n\n1. e4 c5 2. Nf3 d6 3. c3 *\n\n[Event "e6"]\n\n1. e4 c5 2. Nf3 e6 3. c3 *');
+  await page.getByRole("button", { name: "Read PGN" }).click();
+  await page.getByRole("button", { name: "White", exact: true }).click();
+  await page.getByRole("button", { name: "Import 2 chapters" }).click();
+  // e4 and Nf3 are shared: 4 moves, not 6
+  await page.getByRole("button", { name: /^Drill/ }).click();
+  await expect(page.getByText("4 moves · 4 due")).toBeVisible();
+  await move(page, "e2", "e4");
+  await expect(page.getByRole("heading", { name: "Your move" })).toBeVisible();
+  await move(page, "g1", "f3");
+  await expect(page.getByRole("img", { name: /after 2\.\.\./ })).toBeVisible();
+  await move(page, "c2", "c3");
+  await expect(page.getByRole("heading", { name: "Line complete" })).toBeVisible();
+  await expect(page.getByText("4 moves · 1 due")).toBeVisible(); // only the other line's 3.c3 is left
+});

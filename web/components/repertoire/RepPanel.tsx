@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Check, Download, Dumbbell, MoreHorizontal, Pencil, Plus, Star, Trash2, Upload, X } from "lucide-react";
 import type { Color } from "@/lib/engine/types";
-import { dueCount } from "@/lib/repertoire/drill";
+import { cardIds, dueCount, dueIn } from "@/lib/repertoire/drill";
 import { chapterToPgn } from "@/lib/repertoire/pgn";
 import { useCurrentChapter, useRepertoire, useSideChapters } from "@/lib/repertoire/store";
-import { countMoves, moveNumber, parentMap } from "@/lib/repertoire/tree";
+import { moveNumber, parentMap } from "@/lib/repertoire/tree";
 import { MOVE_NAGS, ROOT, type Chapter } from "@/lib/repertoire/types";
 import { getAuth } from "@/lib/repertoire/lichess-auth";
 import { PencilUnderline } from "@/components/explorer/ink";
@@ -94,8 +94,10 @@ function Toolbar({ edit, setEdit }: { edit: Edit; setEdit: (e: Edit) => void }) 
   const startDrill = useRepertoire((s) => s.startDrill);
   const setImport = useRepertoire((s) => s.setImport);
   const [name, setName] = useState("");
-  const totalDue = chapters.reduce((a, c) => a + dueCount(c, cards), 0);
-  const totalMoves = chapters.reduce((a, c) => a + countMoves(c, c.side), 0);
+  // Shared lines and transpositions count once, as the drill asks them once.
+  const sideIds = useMemo(() => cardIds(chapters), [chapters]);
+  const totalDue = dueIn(sideIds, cards);
+  const totalMoves = sideIds.size;
   const index = ch ? chapters.findIndex((c) => c.id === ch.id) : -1;
   const openImport = () => setImport(getAuth() ? "studies" : "link");
 
@@ -130,7 +132,7 @@ function Toolbar({ edit, setEdit }: { edit: Edit; setEdit: (e: Edit) => void }) 
     );
   }
   if (edit === "delete" && ch) {
-    const moves = countMoves(ch, ch.side);
+    const moves = cardIds([ch]).size;
     return (
       <div className="flex h-9 items-center justify-between gap-2 text-sm">
         <span className="min-w-0 truncate">
@@ -188,7 +190,7 @@ function Toolbar({ edit, setEdit }: { edit: Edit; setEdit: (e: Edit) => void }) 
           <Upload />
         </Button>
       </IconTip>
-      <IconTip label={`Drill all ${side} chapters${totalDue ? ` (${totalDue} due)` : ""}`}>
+      <IconTip label={`Drill all ${side} chapters: ${totalMoves} ${totalMoves === 1 ? "move" : "moves"}, ${totalDue} due`}>
         <Button size="sm" className="h-9 px-2.5" disabled={!totalMoves} onClick={() => startDrill("side")} aria-label={`Drill${totalDue ? `, ${totalDue} due` : ""}`}>
           <Dumbbell />
           {totalDue > 0 && <span className="font-mono text-xs tabular-nums">{totalDue}</span>}
@@ -202,7 +204,7 @@ function Toolbar({ edit, setEdit }: { edit: Edit; setEdit: (e: Edit) => void }) 
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-48">
-            <DropdownMenuItem disabled={!countMoves(ch, ch.side)} onSelect={() => startDrill(ch.id)}>
+            <DropdownMenuItem disabled={!cardIds([ch]).size} onSelect={() => startDrill(ch.id)}>
               <Dumbbell className="size-4" />
               Drill this chapter
             </DropdownMenuItem>

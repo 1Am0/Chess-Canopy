@@ -4,14 +4,13 @@ import { create } from "zustand";
 import { toast } from "sonner";
 import type { Color } from "../engine/types";
 import * as dbm from "../db";
-import { cardId, newCard, pickReply, review } from "./drill";
+import { cardOf, drillTrees, dueCount, migrateCards, newCard, pickReply, review } from "./drill";
 import { chapterFromGame, gameName, gameSide, mergeGame, type ParsedGame } from "./pgn";
 import {
   addMove,
   clearShapes,
   deleteNode,
   emptyChapter,
-  moverOf,
   parentMap,
   promote,
   setComment,
@@ -24,9 +23,12 @@ export type Mode = "build" | "drill";
 export type ImportTab = "studies" | "link" | "pgn";
 
 export interface DrillState {
-  /** Chapters in this session (one, or every chapter of the side). */
-  scope: string[];
-  chapterId: string;
+  /** One chapter's id, or "side" for every chapter of the side. */
+  scope: string;
+  /** The chapters in scope merged into one tree per start position (shared lines once). */
+  trees: Chapter[];
+  /** The tree of the current line (null when there is nothing to drill). */
+  tree: Chapter | null;
   /** Position on the board. */
   nodeId: string;
   /** your-turn: waiting for your move; opponent: the board is about to reply; wrong: you missed, the answer is shown; done: end of the line. */
@@ -105,42 +107,38 @@ export const useRepertoire = create<RepertoireState>()((set, get) => {
   };
   const sideChapters = (side: Color) => sortChapters(get().chapters.filter((c) => c.side === side));
 
-  /** Begin a line of a drill in `chapterId` from its root. */
-  const drillLine = (scope: string[], chapterId: string, prev: DrillState | null): DrillState => {
-    const ch = get().chapters.find((c) => c.id === chapterId)!;
-    const base = { scope, chapterId, nodeId: ROOT, graded: false, tried: null, correct: prev?.correct ?? 0, wrong: prev?.wrong ?? 0, lines: prev?.lines ?? 0 };
-    const root = ch.nodes[ROOT];
-    if (!root.children.length) return { ...base, phase: "empty" };
-    const yourTurn = (root.fen.split(" ")[1] === "w") === (ch.side === "white");
+  /** Begin a line of a drill in `tree` from its root. */
+  const drillLine = (scope: string, trees: Chapter[], tree: Chapter | null, prev: DrillState | null): DrillState => {
+    const base = { scope, trees, tree, nodeId: ROOT, graded: false, tried: null, correct: prev?.correct ?? 0, wrong: prev?.wrong ?? 0, lines: prev?.lines ?? 0 };
+    if (!tree) return { ...base, phase: "empty" };
+    const root = tree.nodes[ROOT];
+    const yourTurn = (root.fen.split(" ")[1] === "w") === (tree.side === "white");
     return { ...base, phase: yourTurn ? "your-turn" : "opponent" };
   };
 
-  /** The chapter (in scope) to drill next: the one with the most due moves, else a random one. */
-  const pickChapter = (scope: string[]): string | null => {
-    const { chapters, cards } = get();
-    const list = chapters.filter((c) => scope.includes(c.id) && c.nodes[ROOT].children.length);
-    if (!list.length) return null;
-    const now = Date.now();
+  /** The tree to drill next: the one with the most due moves, else a random one. */
+  const pickTree = (trees: Chapter[]): Chapter | null => {
+    if (!trees.length) return null;
+    const cards = get().cards;
     let best: Chapter | null = null;
     let bestN = 0;
-    for (const ch of list) {
-      let n = 0;
-      for (const node of Object.values(ch.nodes)) {
-        if (node.id === ROOT || moverOf(node) !== ch.side) continue;
-        const c = cards.get(cardId(ch.id, node.id));
-        if (!c || c.due <= now) n++;
-      }
+    for (const t of trees) {
+      const n = dueCount(t, cards);
       if (n > bestN) {
-        best = ch;
+        best = t;
         bestN = n;
       }
     }
-    return (best ?? list[Math.floor(Math.random() * list.length)]).id;
+    return best ?? trees[Math.floor(Math.random() * trees.length)];
   };
 
-  const grade = (ch: Chapter, nodeId: string, correct: boolean) => {
-    const id = cardId(ch.id, nodeId);
-    const card = review(get().cards.get(id) ?? newCard(ch.id, nodeId), correct);
+  /** Grade your move `childId` after `parentId` in a drill tree. */
+  const grade = (tree: Chapter, parentId: string, childId: string, correct: boolean) => {
+    const parent = tree.nodes[parentId];
+    const child = tree.nodes[childId];
+    const id = cardOf(tree, parent, child);
+    if (!id) return;
+    const card = review(get().cards.get(id) ?? newCard(tree.side, parent.fen, child.san), correct);
     set((s) => {
       const cards = new Map(s.cards);
       cards.set(id, card);
@@ -163,7 +161,10 @@ export const useRepertoire = create<RepertoireState>()((set, get) => {
 
     load: async () => {
       try {
-        const [chapters, cards] = await Promise.all([dbm.listChapters(), dbm.listCards()]);
+        const [chapters, stored] = await Promise.all([dbm.listChapters(), dbm.listCards()]);
+        // Cards used to belong to chapter moves; now they belong to positions, so shared lines are drilled once.
+        const { cards, stale } = migrateCards(stored, chapters);
+        if (stale.length) dbm.replaceCards(stale, cards).catch(() => {});
         const side = get().side;
         const first = sortChapters(chapters.filter((c) => c.side === side))[0];
         set({ chapters, cards: new Map(cards.map((c) => [c.id, c])), loaded: true, chapterId: first?.id ?? null, nodeId: ROOT });
@@ -320,59 +321,51 @@ export const useRepertoire = create<RepertoireState>()((set, get) => {
 
     // ---- drill ----
     startDrill: (scope) => {
-      const ids = scope === "side" ? sideChapters(get().side).map((c) => c.id) : [scope];
-      const chapterId = pickChapter(ids);
-      if (!chapterId) {
-        set({ mode: "drill", drill: { scope: ids, chapterId: ids[0] ?? "", nodeId: ROOT, phase: "empty", graded: false, tried: null, correct: 0, wrong: 0, lines: 0 } });
-        return;
-      }
-      set({ mode: "drill", drill: drillLine(ids, chapterId, null) });
+      const side = get().side;
+      const chapters = scope === "side" ? sideChapters(side) : get().chapters.filter((c) => c.id === scope);
+      const name = scope === "side" ? `All ${side} chapters` : (chapters[0]?.name ?? "");
+      const trees = drillTrees(chapters, `drill:${scope}`, name);
+      set({ mode: "drill", drill: drillLine(scope, trees, pickTree(trees), null) });
     },
     drillMove: (san) => {
       const d = get().drill;
-      if (!d || (d.phase !== "your-turn" && d.phase !== "wrong")) return;
-      const ch = get().chapters.find((c) => c.id === d.chapterId);
-      if (!ch) return;
-      const node = ch.nodes[d.nodeId];
-      const hit = node.children.find((c) => ch.nodes[c].san === san);
+      const t = d?.tree;
+      if (!d || !t || (d.phase !== "your-turn" && d.phase !== "wrong")) return;
+      const node = t.nodes[d.nodeId];
+      const hit = node.children.find((c) => t.nodes[c].san === san);
       if (!hit) {
-        if (!d.graded) for (const c of node.children) grade(ch, c, false);
+        if (!d.graded) for (const c of node.children) grade(t, d.nodeId, c, false);
         set({ drill: { ...d, phase: "wrong", tried: san, graded: true, wrong: d.graded ? d.wrong : d.wrong + 1 } });
         return;
       }
-      if (!d.graded) grade(ch, hit, true);
-      const after = ch.nodes[hit];
+      if (!d.graded) grade(t, d.nodeId, hit, true);
       const correct = d.graded ? d.correct : d.correct + 1;
-      const end = after.children.length === 0;
+      const end = t.nodes[hit].children.length === 0;
       set({ drill: { ...d, nodeId: hit, phase: end ? "done" : "opponent", graded: false, tried: null, correct, lines: end ? d.lines + 1 : d.lines } });
     },
     drillOpponent: () => {
       const d = get().drill;
-      if (!d || d.phase !== "opponent") return;
-      const ch = get().chapters.find((c) => c.id === d.chapterId);
-      if (!ch) return;
-      const reply = pickReply(ch, d.nodeId, get().cards);
+      const t = d?.tree;
+      if (!d || !t || d.phase !== "opponent") return;
+      const reply = pickReply(t, d.nodeId, get().cards);
       if (!reply) {
         set({ drill: { ...d, phase: "done", lines: d.lines + 1 } });
         return;
       }
-      const end = ch.nodes[reply].children.length === 0;
+      const end = t.nodes[reply].children.length === 0;
       set({ drill: { ...d, nodeId: reply, phase: end ? "done" : "your-turn", graded: false, tried: null, lines: end ? d.lines + 1 : d.lines } });
     },
     drillReveal: () => {
       const d = get().drill;
-      if (!d || d.phase !== "your-turn") return;
-      const ch = get().chapters.find((c) => c.id === d.chapterId);
-      if (!ch) return;
-      for (const c of ch.nodes[d.nodeId].children) grade(ch, c, false);
+      const t = d?.tree;
+      if (!d || !t || d.phase !== "your-turn") return;
+      for (const c of t.nodes[d.nodeId].children) grade(t, d.nodeId, c, false);
       set({ drill: { ...d, phase: "wrong", tried: null, graded: true, wrong: d.wrong + 1 } });
     },
     drillNext: () => {
       const d = get().drill;
       if (!d) return;
-      const chapterId = pickChapter(d.scope);
-      if (!chapterId) return;
-      set({ drill: drillLine(d.scope, chapterId, d) });
+      set({ drill: drillLine(d.scope, d.trees, pickTree(d.trees), d) });
     },
     stopDrill: () => set({ mode: "build", drill: null }),
   };

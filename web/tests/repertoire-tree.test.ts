@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addLine, addMove, countLines, countMoves, deleteNode, emptyChapter, mainlineFrom, pathTo, promote, toggleNag, toggleShape } from "@/lib/repertoire/tree";
-import { dueCount, newCard, pickReply, review, cardId } from "@/lib/repertoire/drill";
+import { dueCount, newCard, pickReply, review } from "@/lib/repertoire/drill";
 import { ROOT, type Card } from "@/lib/repertoire/types";
 
 describe("tree", () => {
@@ -42,7 +42,7 @@ describe("tree", () => {
 
 describe("drill", () => {
   it("schedules with SM-2 steps", () => {
-    let c = newCard("ch", "n");
+    let c = newCard("white", "8/8/8/8/8/8/8/8 w - - 0 1", "e4");
     c = review(c, true, 0);
     expect(c.interval).toBe(1);
     c = review(c, true, 0);
@@ -61,8 +61,9 @@ describe("drill", () => {
     const [e5, c5] = ch.nodes[e4].children;
     const nf3 = ch.nodes[e5].children[0];
     const cards = new Map<string, Card>();
-    const far = { ...newCard(ch.id, nf3), due: Date.now() + 1e9 };
-    cards.set(cardId(ch.id, nf3), far);
+    const far = { ...newCard("white", ch.nodes[e5].fen, "Nf3"), due: Date.now() + 1e9 };
+    cards.set(far.id, far);
+    expect(nf3).toBeTruthy();
     expect(pickReply(ch, e4, cards, () => 0)).toBe(c5);
     expect(dueCount(ch, cards)).toBe(2); // e4 and c3
   });

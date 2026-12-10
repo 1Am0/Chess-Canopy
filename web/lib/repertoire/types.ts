@@ -53,11 +53,13 @@ export interface Chapter {
   source?: string;
 }
 
-/** Spaced-repetition state of one of your moves (a node played by your side). */
+/** Spaced-repetition state of one of your moves: playing `san` in a position, as one side. */
 export interface Card {
-  /** `${chapterId}:${nodeId}` */
+  /** `${side}|${position}|${san}`: a position card, shared by every chapter that reaches the position. */
   id: string;
+  /** The side ("white" or "black"); the field keeps its old name for the database index. */
   chapterId: string;
+  /** `${position}|${san}` */
   nodeId: string;
   /** Due time (ms); 0 = new, due now. */
   due: number;

@@ -197,12 +197,9 @@ export async function putChapters(chapters: Chapter[]): Promise<void> {
   await db.chapters.bulkPut(chapters);
 }
 
-/** Delete a chapter and its drill cards. */
+/** Delete a chapter (drill cards belong to positions, shared with other chapters, so they stay). */
 export async function deleteChapter(id: string): Promise<void> {
-  await db.transaction("rw", db.chapters, db.cards, async () => {
-    await db.chapters.delete(id);
-    await db.cards.where("chapterId").equals(id).delete();
-  });
+  await db.chapters.delete(id);
 }
 
 export async function listCards(): Promise<Card[]> {
@@ -211,4 +208,12 @@ export async function listCards(): Promise<Card[]> {
 
 export async function putCard(card: Card): Promise<void> {
   await db.cards.put(card);
+}
+
+/** Swap cards in one go: delete `stale` ids, then write `cards`. */
+export async function replaceCards(stale: string[], cards: Card[]): Promise<void> {
+  await db.transaction("rw", db.cards, async () => {
+    await db.cards.bulkDelete(stale);
+    await db.cards.bulkPut(cards);
+  });
 }
