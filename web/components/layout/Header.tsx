@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { BookMarked, Compass } from "lucide-react";
+import { DueBadge, useDueTotal } from "@/components/layout/DueBadge";
 import { useExplorerStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { ImportIndicator } from "@/components/players/ImportIndicator";
@@ -29,6 +30,7 @@ export function usePageHref(path: "/" | "/repertoire"): string {
 
 export function Header({ showTools, page = "explorer" }: { showTools: boolean; page?: "explorer" | "repertoire" }) {
   const repertoireHref = usePageHref("/repertoire");
+  const due = useDueTotal();
   const explorerHref = usePageHref("/");
   // The player picker (and the games import inside it) only affects the explorer. The desktop rail keeps it on both
   // pages so the rail never changes; the phone/tablet top bar drops it on the repertoire page.
@@ -65,14 +67,20 @@ export function Header({ showTools, page = "explorer" }: { showTools: boolean; p
               </Link>
             </Button>
             <Button asChild variant="chit" size="sm" className={cn("max-sm:hidden", RAIL_BTN, page === "repertoire" && ACTIVE)}>
-              <Link href={repertoireHref} aria-label="Repertoire" aria-current={page === "repertoire" ? "page" : undefined}>
+              <Link
+                href={repertoireHref}
+                aria-label={due > 0 ? `Repertoire, ${due} due` : "Repertoire"}
+                aria-current={page === "repertoire" ? "page" : undefined}
+                className="relative"
+              >
                 <BookMarked />
                 <span className={RAIL_LABEL_LG}>Repertoire</span>
+                <DueBadge count={due} className="absolute -top-1 -right-1 lg:top-0.5 lg:right-auto lg:left-[22px]" />
               </Link>
             </Button>
             {/* Settings sits at the foot of the rail, apart from the two pages; in the top bar it ends the row. */}
             <div className="lg:mt-auto">
-              <MoreMenu page={page} explorerHref={explorerHref} repertoireHref={repertoireHref} />
+              <MoreMenu page={page} explorerHref={explorerHref} repertoireHref={repertoireHref} due={due} />
             </div>
           </div>
         </div>

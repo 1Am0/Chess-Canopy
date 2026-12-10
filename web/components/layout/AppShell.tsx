@@ -2,9 +2,11 @@
 
 import { useExplorerSync, useKeyboardShortcuts } from "@/hooks/use-explorer-sync";
 import { useMoveSounds } from "@/hooks/use-move-sounds";
+import { usePersistentStorage } from "@/hooks/use-persistent-storage";
 import { useExplorerStore } from "@/lib/store";
 import { Header } from "@/components/layout/Header";
 import { UrlSideSync } from "@/components/layout/UrlSideSync";
+import { BackupDialog } from "@/components/layout/BackupDialog";
 import { ShortcutsDialog } from "@/components/layout/ShortcutsDialog";
 import { BoardColumn } from "@/components/board/BoardColumn";
 import { ExplorerPanel } from "@/components/explorer/ExplorerPanel";
@@ -66,6 +68,7 @@ export function AppShell() {
   const ready = useExplorerStore((s) => s.ready);
   const hasPlayers = useExplorerStore((s) => s.players.length > 0);
   const explorer = ready && hasPlayers;
+  usePersistentStorage(explorer);
 
   return (
     <TooltipProvider>
@@ -104,6 +107,7 @@ export function AppShell() {
         <ImportDialog />
         <PlayerManager />
         <ShortcutsDialog />
+        <BackupDialog />
       </div>
       </ImportProvider>
     </TooltipProvider>

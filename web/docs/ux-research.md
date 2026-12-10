@@ -129,11 +129,11 @@ dialogs, filter sheet, toasts; desktop and phone; light and dark.
 
 ## Ideas for later
 
-- A "Continue where you left off" line on the welcome page for returning users
-  whose data was imported under another address (pairs with Back up / Restore).
 - Show the repertoire's coverage of your actual games once the comparison
   feature exists, in the empty space under the move table.
-- A single "What's due today" count on the rail's Repertoire icon.
+
+Done since: Back up / Restore (with a Restore link on the welcome page), a due
+count on the rail's Repertoire link, and Undo after deletes in the repertoire.
 
 ## Follow-up: the sidebar
 

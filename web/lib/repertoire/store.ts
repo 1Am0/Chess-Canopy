@@ -97,6 +97,14 @@ function persist(ch: Chapter) {
   dbm.putChapters([ch]).catch((e) => toast.error(`Could not save: ${e instanceof Error ? e.message : String(e)}`));
 }
 
+/** A delete happened: say so, with Undo, instead of asking first. */
+function undoToast(message: string, undo: () => void) {
+  toast(message, { duration: 8000, action: { label: "Undo", onClick: undo } });
+}
+
+/** The repertoire's one read in flight: the page and the rail's due count may both ask for it. */
+let loading: Promise<void> | null = null;
+
 export const useRepertoire = create<RepertoireState>()((set, get) => {
   const current = () => {
     const { chapters, chapterId } = get();
@@ -149,6 +157,22 @@ export const useRepertoire = create<RepertoireState>()((set, get) => {
     dbm.putCard(card).catch(() => {});
   };
 
+  /** Read chapters and cards (through `load`, so only one read runs at a time). */
+  async function loadOnce() {
+    try {
+      const [chapters, stored] = await Promise.all([dbm.listChapters(), dbm.listCards()]);
+      // Cards used to belong to chapter moves; now they belong to positions, so shared lines are drilled once.
+      const { cards, stale } = migrateCards(stored, chapters);
+      if (stale.length) dbm.replaceCards(stale, cards).catch(() => {});
+      const side = get().side;
+      const first = sortChapters(chapters.filter((c) => c.side === side))[0];
+      set({ chapters, cards: new Map(cards.map((c) => [c.id, c])), loaded: true, chapterId: first?.id ?? null, nodeId: ROOT });
+    } catch (e) {
+      set({ loaded: true });
+      toast.error(`Could not load your repertoire: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
   return {
     loaded: false,
     chapters: [],
@@ -161,21 +185,7 @@ export const useRepertoire = create<RepertoireState>()((set, get) => {
     drill: null,
     importTab: null,
 
-    load: async () => {
-      try {
-        const [chapters, stored] = await Promise.all([dbm.listChapters(), dbm.listCards()]);
-        // Cards used to belong to chapter moves; now they belong to positions, so shared lines are drilled once.
-        const { cards, stale } = migrateCards(stored, chapters);
-        if (stale.length) dbm.replaceCards(stale, cards).catch(() => {});
-        const side = get().side;
-        const first = sortChapters(chapters.filter((c) => c.side === side))[0];
-        set({ chapters, cards: new Map(cards.map((c) => [c.id, c])), loaded: true, chapterId: first?.id ?? null, nodeId: ROOT });
-      } catch (e) {
-        set({ loaded: true });
-        toast.error(`Could not load your repertoire: ${e instanceof Error ? e.message : String(e)}`);
-      }
-    },
-
+    load: () => (loading ??= loadOnce().finally(() => (loading = null))),
     setSide: (side) => {
       if (side === get().side) return;
       const first = sideChapters(side)[0];
@@ -201,7 +211,15 @@ export const useRepertoire = create<RepertoireState>()((set, get) => {
     deleteChapter: async (id) => {
       const ch = get().chapters.find((c) => c.id === id);
       if (!ch) return;
+      const wasCurrent = get().chapterId === id;
       await dbm.deleteChapter(id);
+      undoToast(`Deleted “${ch.name}”`, () => {
+        persist(ch);
+        set((s) => ({
+          chapters: s.chapters.some((c) => c.id === ch.id) ? s.chapters : [...s.chapters, ch],
+          ...(wasCurrent && s.side === ch.side ? { chapterId: ch.id, nodeId: ROOT, trail: {} } : {}),
+        }));
+      });
       set((s) => {
         const chapters = s.chapters.filter((c) => c.id !== id);
         const cards = new Map([...s.cards].filter(([, c]) => c.chapterId !== id));
@@ -210,8 +228,23 @@ export const useRepertoire = create<RepertoireState>()((set, get) => {
       });
     },
     deleteAll: async () => {
+      const { chapters, cards, chapterId } = get();
       await dbm.clearRepertoire();
       set({ chapters: [], cards: new Map(), chapterId: null, nodeId: ROOT, drill: null, mode: "build" });
+      const n = chapters.length;
+      undoToast(`Deleted ${n} ${n === 1 ? "chapter" : "chapters"}`, () => {
+        const back = [...cards.values()];
+        dbm
+          .putChapters(chapters)
+          .then(() => dbm.replaceCards([], back))
+          .catch((e) => toast.error(`Could not restore: ${e instanceof Error ? e.message : String(e)}`));
+        set((s) => {
+          const ids = new Set(chapters.map((c) => c.id));
+          const merged = new Map(s.cards);
+          for (const c of back) if (!merged.has(c.id)) merged.set(c.id, c);
+          return { chapters: [...s.chapters.filter((c) => !ids.has(c.id)), ...chapters], cards: merged, chapterId: chapterId ?? s.chapterId, nodeId: ROOT, trail: {} };
+        });
+      });
     },
     moveChapter: (id, dir) => {
       const list = sideChapters(get().side);
@@ -302,7 +335,13 @@ export const useRepertoire = create<RepertoireState>()((set, get) => {
       // keep the cursor when it is not inside the removed part
       let inside = false;
       for (let cur: string | undefined = get().nodeId; cur; cur = parents.get(cur)) if (cur === nodeId) inside = true;
+      const at = get().nodeId;
       update(deleteNode(ch, nodeId), inside ? { nodeId: p } : {});
+      const san = ch.nodes[nodeId]?.san;
+      undoToast(san ? `Deleted the line from ${san}` : "Line deleted", () => {
+        if (!get().chapters.some((c) => c.id === ch.id)) return;
+        update(ch, get().chapterId === ch.id ? { nodeId: at } : {});
+      });
     },
     promote: (nodeId) => {
       const ch = current();

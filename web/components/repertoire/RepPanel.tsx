@@ -81,7 +81,7 @@ function IconTip({ label, children }: { label: string; children: React.ReactNode
 const NEW = "__new";
 const IMPORT = "__import";
 
-type Edit = null | "new" | "rename" | "delete" | "deleteAll";
+type Edit = null | "new" | "rename" | "deleteAll";
 
 /** One line: the chapter picker and a few icon buttons. Naming and deleting replace that line while they happen. */
 function Toolbar({ edit, setEdit }: { edit: Edit; setEdit: (e: Edit) => void }) {
@@ -154,25 +154,6 @@ function Toolbar({ edit, setEdit }: { edit: Edit; setEdit: (e: Edit) => void }) 
       </div>
     );
   }
-  if (edit === "delete" && ch) {
-    const moves = cardIds([ch]).size;
-    return (
-      <div className="flex h-9 items-center justify-between gap-2 text-sm">
-        <span className="min-w-0 truncate">
-          Delete <b className="font-serif">{ch.name}</b> ({moves} {moves === 1 ? "move" : "moves"})?
-        </span>
-        <span className="flex shrink-0 gap-1">
-          <Button size="sm" variant="destructive" onClick={() => void remove(ch.id).then(() => setEdit(null))}>
-            Delete
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setEdit(null)}>
-            Keep
-          </Button>
-        </span>
-      </div>
-    );
-  }
-
   const newChapter = () => {
     setName("");
     setEdit("new");
@@ -250,7 +231,7 @@ function Toolbar({ edit, setEdit }: { edit: Edit; setEdit: (e: Edit) => void }) 
               Export PGN
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => setEdit("delete")} className="text-[var(--loss-text)]">
+            <DropdownMenuItem onSelect={() => ch && void remove(ch.id)} className="text-[var(--loss-text)]">
               <Trash2 className="size-4" />
               Delete chapter
             </DropdownMenuItem>

@@ -10,6 +10,7 @@ import { ImportProvider } from "@/components/players/ImportProvider";
 import { ImportDialog } from "@/components/players/ImportDialog";
 import { PlayerManager } from "@/components/players/PlayerManager";
 import { FilterSheet } from "@/components/filters/FilterSheet";
+import { BackupDialog } from "@/components/layout/BackupDialog";
 import { ShortcutsDialog } from "@/components/layout/ShortcutsDialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { RepBoardColumn } from "@/components/repertoire/RepBoardColumn";
@@ -17,6 +18,7 @@ import { RepPanel } from "@/components/repertoire/RepPanel";
 import { RepImportDialog } from "@/components/repertoire/RepImportDialog";
 import { finishLogin } from "@/lib/repertoire/lichess-auth";
 import { toast } from "sonner";
+import { usePersistentStorage } from "@/hooks/use-persistent-storage";
 
 /** The Repertoire page: your hand-built openings, in the explorer's frame (desk, rail, board column and sheet). */
 export function RepertoireShell() {
@@ -25,6 +27,8 @@ export function RepertoireShell() {
   const hasPlayers = useExplorerStore((s) => s.players.length > 0);
   const loaded = useRepertoire((s) => s.loaded);
   const load = useRepertoire((s) => s.load);
+  const hasChapters = useRepertoire((s) => s.chapters.length > 0);
+  usePersistentStorage(hasChapters || (ready && hasPlayers));
 
   useEffect(() => {
     if (!useRepertoire.getState().loaded) void load();
@@ -66,6 +70,7 @@ export function RepertoireShell() {
           <PlayerManager />
           <FilterSheet />
           <ShortcutsDialog />
+        <BackupDialog />
         </div>
       </ImportProvider>
     </TooltipProvider>

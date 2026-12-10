@@ -193,7 +193,67 @@ test("the chapter picker adds chapters, and Delete all chapters resets both side
   await expect(page.getByText("Delete all 3 chapters (White and Black) and your drill history?")).toBeVisible();
   await page.getByRole("button", { name: "Delete all" }).click();
   await expect(page.getByText("No black openings yet")).toBeVisible();
+  // Undo brings everything back; delete again for good
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("combobox", { name: "Chapter" })).toContainText("Three");
+  await page.getByRole("button", { name: "Chapter options" }).click();
+  await page.getByRole("menuitem", { name: /Delete all chapters/ }).click();
+  await page.getByRole("button", { name: "Delete all" }).click();
+  await expect(page.getByText("No black openings yet")).toBeVisible();
   await page.reload();
   await page.getByRole("radio", { name: "Repertoire as White" }).click();
   await expect(page.getByText("No white openings yet")).toBeVisible();
+});
+
+test("deleting a line or a chapter can be undone, and due moves show on the Repertoire link", async ({ page }) => {
+  await page.goto("/repertoire");
+  await page.getByRole("button", { name: "New chapter" }).first().click();
+  await page.getByLabel("New chapter name").fill("Italian");
+  await page.keyboard.press("Enter");
+  for (const [a, b] of [["e2", "e4"], ["e7", "e5"], ["g1", "f3"]]) await move(page, a, b);
+  const tree = page.getByTestId("move-tree");
+  // your two White moves are new, so both are due
+  await expect(page.getByRole("link", { name: "Repertoire, 2 due" })).toBeVisible();
+
+  await tree.getByRole("button", { name: /e5/ }).click();
+  await page.getByRole("button", { name: "Move options" }).click();
+  await page.getByRole("menuitem", { name: "Delete from here" }).click();
+  await expect(tree.getByRole("button", { name: /Nf3/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Repertoire, 1 due" })).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(tree.getByRole("button", { name: /Nf3/ })).toBeVisible();
+
+  await page.getByRole("button", { name: "Chapter options" }).click();
+  await page.getByRole("menuitem", { name: "Delete chapter" }).click();
+  await expect(page.getByText("No white openings yet")).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("combobox", { name: "Chapter" })).toContainText("Italian");
+  await page.reload();
+  await expect(tree.getByRole("button", { name: /Nf3/ })).toBeVisible();
+});
+
+test("back up, wipe, and restore brings the repertoire back", async ({ page }) => {
+  await page.goto("/repertoire");
+  await page.getByRole("button", { name: "New chapter" }).first().click();
+  await page.getByLabel("New chapter name").fill("Kept");
+  await page.keyboard.press("Enter");
+  await move(page, "e2", "e4");
+
+  await page.getByRole("button", { name: "Settings" }).first().click();
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "Back up data" }).click()]);
+  expect(download.suggestedFilename()).toMatch(/^chess-canopy-backup-\d{4}-\d{2}-\d{2}\.json(\.gz)?$/);
+  const file = await download.path();
+
+  await page.getByRole("button", { name: "Chapter options" }).click();
+  await page.getByRole("menuitem", { name: /Delete all chapters/ }).click();
+  await page.getByRole("button", { name: "Delete all" }).click();
+  await expect(page.getByText("No white openings yet")).toBeVisible();
+
+  await page.getByRole("button", { name: "Settings" }).first().click();
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("menuitem", { name: /Restore from backup/ }).click()]);
+  await chooser.setFiles(file);
+  const dialog = page.getByRole("dialog", { name: "Restore this backup?" });
+  await expect(dialog).toContainText("1 repertoire chapter");
+  await dialog.getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByRole("combobox", { name: "Chapter" })).toContainText("Kept");
 });

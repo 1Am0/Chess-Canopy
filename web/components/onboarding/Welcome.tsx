@@ -6,6 +6,7 @@ import { PaperSheet } from "@/components/paper";
 import { usePageHref } from "@/components/layout/Header";
 import { ImportForm } from "@/components/players/ImportForm";
 import { SamplePreview } from "@/components/onboarding/SamplePreview";
+import { pickBackupFile } from "@/components/layout/BackupDialog";
 
 const FEATURES = [
   {
@@ -57,6 +58,13 @@ export function Welcome() {
                 Build a repertoire <ArrowRight className="size-3.5" aria-hidden />
               </Link>{" "}
               No games needed.
+            </p>
+            <p>
+              Have a backup file?{" "}
+              <button type="button" onClick={pickBackupFile} className="font-medium text-primary underline-offset-4 hover:underline">
+                Restore it
+              </button>{" "}
+              to bring back your games and repertoire.
             </p>
             <p className="flex items-start gap-2">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
