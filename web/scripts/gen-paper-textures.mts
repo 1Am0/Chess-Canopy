@@ -48,9 +48,9 @@ function sheet(size: number, t: Tone, name: string) {
 }
 
 const deskLight = desk(360, { grain: [0.25, 0.25, 0.25, 0.12], mottle: [0.4, 0.4, 0.4, 0.08], light: "#ffffff", lightOp: 0.38, dark: "#55554f", darkOp: 0.18 }, "desk-l");
-const deskDark = desk(360, { grain: [0.75, 0.75, 0.75, 0.07], mottle: [0, 0, 0, 0.3], light: "#d8d8d4", lightOp: 0.075, dark: "#000000", darkOp: 0.32 }, "desk-d");
+const deskDark = desk(360, { grain: [0.75, 0.75, 0.75, 0.025], mottle: [0, 0, 0, 0.1], light: "#d8d8d4", lightOp: 0.03, dark: "#000000", darkOp: 0.12 }, "desk-d");
 const sheetLight = sheet(280, { grain: [0.3, 0.3, 0.3, 0.05], mottle: [0, 0, 0, 0], light: "#ffffff", lightOp: 0.65, dark: "#7a7a72", darkOp: 0.26 }, "sheet-l");
-const sheetDark = sheet(280, { grain: [0.9, 0.9, 0.9, 0.035], mottle: [0, 0, 0, 0], light: "#eeeeea", lightOp: 0.12, dark: "#000000", darkOp: 0.26 }, "sheet-d");
+const sheetDark = sheet(280, { grain: [0.9, 0.9, 0.9, 0.012], mottle: [0, 0, 0, 0], light: "#eeeeea", lightOp: 0.04, dark: "#000000", darkOp: 0.1 }, "sheet-d");
 
 // Theme-independent alpha masks: a torn tape strip (stretched to fit) and rubber-stamp ink specks.
 function tapeMask(seed: string, w: number, h: number) {

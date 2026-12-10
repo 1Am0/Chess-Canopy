@@ -219,17 +219,17 @@
 
 .dark {
   /* "Lamp-lit study" */
-  --background: oklch(0.19 0.003 135);
+  --background: oklch(0.133 0.003 135);
   --foreground: oklch(0.94 0.003 90);
-  --card: oklch(0.23 0.003 135);
+  --card: oklch(0.161 0.003 135);
   --card-foreground: oklch(0.94 0.003 90);
-  --popover: oklch(0.25 0.003 135);
+  --popover: oklch(0.175 0.003 135);
   --popover-foreground: oklch(0.94 0.003 90);
   --primary: oklch(0.76 0.12 150);
   --primary-foreground: oklch(0.2 0.03 155);
-  --secondary: oklch(0.28 0.003 135);
+  --secondary: oklch(0.196 0.003 135);
   --secondary-foreground: oklch(0.94 0.003 90);
-  --muted: oklch(0.28 0.003 135);
+  --muted: oklch(0.196 0.003 135);
   --muted-foreground: oklch(0.73 0.003 110);
   --accent: oklch(0.31 0.04 150);
   --accent-foreground: oklch(0.95 0.003 140);
@@ -242,16 +242,16 @@
   --ink: oklch(0.97 0.003 90);
   --rule: oklch(0.94 0.003 95 / 13%);
   --rule-strong: oklch(0.94 0.003 95 / 42%);
-  --specimen: oklch(0.275 0.003 120);
+  --specimen: oklch(0.193 0.003 120);
   --tree-low: oklch(0.8 0.065 82);
   --tree-mid: oklch(0.62 0.003 100);
   --tree-high: oklch(0.56 0.1 180);
-  --tree-low-foreground: oklch(0.2 0.003 70);
-  --tree-mid-foreground: oklch(0.18 0.003 100);
+  --tree-low-foreground: oklch(0.14 0.003 70);
+  --tree-mid-foreground: oklch(0.126 0.003 100);
   --tree-high-foreground: oklch(0.1 0.03 180);
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.92 0 0 0 0 0.92 0 0 0 0 0.92 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.92 0 0 0 0 0.92 0 0 0 0 0.92 0 0 0 0.02 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
-  --fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.022 0.085' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.92 0 0 0 0 0.92 0 0 0 0 0.92 0.17 0 0 0 -0.055'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  --fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.022 0.085' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.92 0 0 0 0 0.92 0 0 0 0 0.92 0.06 0 0 0 -0.02'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
   --letterpress: 0 -1px 0 oklch(0 0 0 / 0.5), 0 0.5px 0 oklch(1 0.003 90 / 0.08);
   --curl-shadow: oklch(0 0 0 / 0.7);
   --btn-primary: var(--primary);
@@ -262,14 +262,14 @@
   --paper-shadow: 0 1px 0 oklch(0 0 0 / 0.3), 0 10px 28px -8px oklch(0 0 0 / 0.6);
 
   /* Round 3 scrapbook tokens (dark): walnut board, dim cream paper, lighter low-alpha tape */
-  --desk: oklch(0.185 0.003 55);
-  --sheet: oklch(0.305 0.003 88);
-  --sheet-flat: oklch(0.262 0.003 90);
-  --sheet-under: oklch(0.255 0.003 80);
-  --strip: oklch(0.285 0.003 86);
+  --desk: oklch(0.13 0.003 55);
+  --sheet: oklch(0.213 0.003 88);
+  --sheet-flat: oklch(0.183 0.003 90);
+  --sheet-under: oklch(0.178 0.003 80);
+  --strip: oklch(0.199 0.003 86);
   --sheet-vignette: oklch(0 0 0 / 0.22);
-  --sheet-rim: oklch(0.47 0.003 90);
-  --sheet-specimen: oklch(0.34 0.003 92);
+  --sheet-rim: oklch(0.329 0.003 90);
+  --sheet-specimen: oklch(0.238 0.003 92);
   --tape-ochre: oklch(0.82 0.035 90 / 0.5);
   --tape-sage: oklch(0.76 0.06 150 / 0.48);
   --tape-rose: oklch(0.78 0.06 20 / 0.46);
@@ -280,7 +280,7 @@
   --tag: oklch(0.73 0.03 82);
   --tag-edge: oklch(0.5 0.025 75);
   --tag-reinforce: oklch(0.84 0.003 88);
-  --tag-ink: oklch(0.2 0.003 60);
+  --tag-ink: oklch(0.14 0.003 60);
   --pencil: oklch(0.8 0.003 80);
   --shadow-ink: oklch(0 0 0);
   --scrim: oklch(0 0 0 / 0.55);
@@ -289,9 +289,9 @@
 
 
   /* Paper kit v2 (dark) */
-  --btn-face: oklch(0.355 0.003 88);
-  --btn-face-hover: oklch(0.395 0.003 88);
-  --btn-face-press: oklch(0.29 0.003 88);
+  --btn-face: oklch(0.248 0.003 88);
+  --btn-face-hover: oklch(0.276 0.003 88);
+  --btn-face-press: oklch(0.203 0.003 88);
   --btn-edge: oklch(0.94 0.003 95 / 0.58);
   --btn-lip: oklch(0 0 0 / 0.55);
   --btn-drop: oklch(0 0 0 / 0.5);
@@ -309,7 +309,7 @@
   --note-bad: oklch(0.38 0.08 28);
   --note-bad-pencil: oklch(0.88 0.08 28);
   --note-bad-flap: oklch(0.32 0.07 28);
-  --envelope: oklch(0.35 0.003 75);
+  --envelope: oklch(0.245 0.003 75);
   --envelope-edge: oklch(0.62 0.003 78);
   --clip-steel: oklch(0.8 0.015 250);
   --clip-glint: oklch(0.98 0.005 250);
@@ -321,7 +321,7 @@
   --chart-4: oklch(0.7 0.17 30);
   --chart-5: oklch(0.7 0.15 300);
 
-  --sidebar: oklch(0.21 0.003 135);
+  --sidebar: oklch(0.147 0.003 135);
   --sidebar-foreground: oklch(0.94 0.003 90);
   --sidebar-primary: oklch(0.76 0.12 150);
   --sidebar-primary-foreground: oklch(0.2 0.03 155);
