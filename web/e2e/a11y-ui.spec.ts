@@ -50,10 +50,13 @@ test("the move table is a grid whose active row is only announced while it has f
   await expect(page.locator("#move-row-1")).toHaveAttribute("aria-selected", "true");
 });
 
-test("one look only: no Appearance menu, light theme even when the system prefers dark (R4)", async ({ page }) => {
+test("dark mode follows the system until toggled, and the choice persists (R4)", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await importSampleJson(page);
-  await expect(page.getByRole("button", { name: "Appearance" })).toHaveCount(0);
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  await page.getByRole("button", { name: "Dark mode" }).click();
+  await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+  await page.reload();
   await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
   // The shortcuts help is reachable at every width.
   await page.getByRole("button", { name: "Keyboard shortcuts" }).click();

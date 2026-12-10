@@ -9,6 +9,7 @@ import { PlayerSwitcher } from "@/components/players/PlayerSwitcher";
 import { Logo } from "@/components/layout/Logo";
 import { MoreMenu } from "@/components/layout/MoreMenu";
 import { SoundToggle } from "@/components/layout/SoundToggle";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { TornEdge } from "@/components/paper";
 import { RAIL_BTN, RAIL_LABEL, RAIL_LABEL_LG } from "@/components/layout/rail";
 
@@ -104,6 +105,7 @@ export function Header({ showTools, page = "explorer" }: { showTools: boolean; p
             <MoreMenu repertoireHref={showTools && page === "explorer" ? repertoireHref : undefined} shortcuts={page === "explorer"} />
             <div className="flex items-center gap-1.5 max-sm:contents lg:mt-auto lg:flex-col lg:items-stretch">
               <SoundToggle className={`max-sm:hidden ${RAIL_BTN}`} label="Sound" />
+              <ThemeToggle className={`max-sm:hidden ${RAIL_BTN}`} label="Dark mode" />
               {page === "explorer" && (
                 <Button variant="chit" size="icon" className={`max-sm:hidden ${RAIL_BTN}`} onClick={() => setUi({ shortcutsOpen: true })} aria-label="Keyboard shortcuts">
                   <HelpCircle />
