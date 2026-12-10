@@ -42,6 +42,9 @@ export function Header({ showTools, page = "explorer" }: { showTools: boolean; p
   const count = activeFilterCount(filters);
   const repertoireHref = usePageHref("/repertoire");
   const explorerHref = usePageHref("/");
+  // The players, filters and games import only affect the explorer. The desktop rail keeps them on both pages so it
+  // never changes; the phone/tablet top bar drops them on the repertoire page, where a "+" would read as "new chapter".
+  const explorerOnly = page === "repertoire" ? "max-lg:hidden" : "";
 
   return (
     <header
@@ -63,7 +66,7 @@ export function Header({ showTools, page = "explorer" }: { showTools: boolean; p
             <Logo className="size-7" />
             <span className="hidden whitespace-nowrap font-serif text-xl leading-none font-semibold tracking-tight text-foreground sm:inline lg:opacity-0 lg:transition-opacity lg:duration-150 lg:rail-open:opacity-100 lg:rail-open:delay-75">Chess Canopy</span>
           </div>
-          {showTools && <div className="min-w-0 shrink lg:shrink-0" data-testid="player-switcher"><PlayerSwitcher /></div>}
+          {showTools && <div className={cn("min-w-0 shrink lg:shrink-0", explorerOnly)} data-testid="player-switcher"><PlayerSwitcher /></div>}
           <div className="ml-auto flex shrink-0 items-center gap-1.5 max-sm:gap-2 lg:ml-0 lg:min-h-0 lg:flex-1 lg:flex-col lg:items-stretch">
             {showTools && <ImportIndicator />}
             {/* The two pages, always in the same place; the current one is marked. */}
@@ -83,7 +86,7 @@ export function Header({ showTools, page = "explorer" }: { showTools: boolean; p
               <Button
                 variant="chit"
                 size="sm"
-                className={`relative max-sm:h-11 max-sm:min-w-11 max-sm:px-3 ${RAIL_BTN}`}
+                className={cn(`relative max-sm:h-11 max-sm:min-w-11 max-sm:px-3 ${RAIL_BTN}`, explorerOnly)}
                 onClick={() => setUi({ filtersOpen: true })}
                 aria-label={`Filters${count ? `, ${count} active` : ""}`}
               >
@@ -97,7 +100,7 @@ export function Header({ showTools, page = "explorer" }: { showTools: boolean; p
               </Button>
             )}
             {showTools && (
-              <Button variant="chit" size="sm" className={`max-sm:h-11 max-sm:min-w-11 max-sm:px-3 ${RAIL_BTN}`} onClick={() => setUi({ importOpen: true })} aria-label="Import games">
+              <Button variant="chit" size="sm" className={cn(`max-sm:h-11 max-sm:min-w-11 max-sm:px-3 ${RAIL_BTN}`, explorerOnly)} onClick={() => setUi({ importOpen: true })} aria-label="Import games">
                 <Plus />
                 <span className={RAIL_LABEL}>Import</span>
               </Button>
