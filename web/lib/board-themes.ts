@@ -10,5 +10,5 @@ export interface BoardPalette {
  * `--board-light` / `--board-dark` in app/globals.css. Keep the two in sync.
  */
 export const BOARD_THEMES: Record<BoardTheme, BoardPalette> = {
-  lichen: { light: "#e8e4d4", dark: "#8fa08a" },
+  lichen: { light: "#f0efea", dark: "#8fa08a" },
 };

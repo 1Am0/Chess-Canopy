@@ -12,7 +12,7 @@ import { createRng, fibreStrands, hashSeed, n2, svgDataUri } from "@/lib/paper";
  * style is just `background-image: var(--cp-d3)`; the board stays cheap (12 data URIs in total).
  */
 
-export const PLATE_LIGHT = "#ece6d2";
+export const PLATE_LIGHT = "#f1f0eb";
 export const PLATE_DARK = "#8fa08a";
 export const PLATE_RULE = "#566b52"; // deeper lichen ink for the tint and the frame's inner rule
 export const PLATE_INK = "#1e2a22"; // printed figures on the dark squares
@@ -21,7 +21,7 @@ export const PLATE_INK = "#1e2a22"; // printed figures on the dark squares
  * The printed plate frame, drawn outward from the board edge in the mat gap (box-shadow only, so the board's rect
  * never changes): a hairline, a strip of paper, then the heavier rule. Total 3.5px; the gap beside the eval bar is 4px.
  */
-export const PLATE_FRAME = `0 0 0 0.75px ${PLATE_RULE}, 0 0 0 2px var(--sheet, #fbf6e4), 0 0 0 3.5px ${PLATE_INK}`;
+export const PLATE_FRAME = `0 0 0 0.75px ${PLATE_RULE}, 0 0 0 2px var(--sheet, #fbfbf9), 0 0 0 3.5px ${PLATE_INK}`;
 
 export const VARIANTS = 6;
 const RULING = 8; // distance between ruled lines along an axis (100 units = one square, 8 divides 200: lines run on across squares)
@@ -79,9 +79,9 @@ export function lightTile(seed: string, density: number): string {
   let specks = "";
   for (let i = 0; i < 4; i++) specks += `M${n2(rng.range(4, 96))} ${n2(rng.range(4, 96))}h${n2(rng.range(0.4, 0.9))}`;
   return tile(
-    `<path d='${strands.slice(0, half).join("")}' fill='none' stroke='#6b5a30' stroke-width='0.6' stroke-linecap='round' stroke-opacity='${n2(0.055 * density)}'/>` +
+    `<path d='${strands.slice(0, half).join("")}' fill='none' stroke='#5a5a52' stroke-width='0.6' stroke-linecap='round' stroke-opacity='${n2(0.055 * density)}'/>` +
       `<path d='${strands.slice(half).join("")}' fill='none' stroke='#fff' stroke-width='0.8' stroke-linecap='round' stroke-opacity='0.3'/>` +
-      `<path d='${specks}' fill='none' stroke='#6b5a30' stroke-width='1.1' stroke-linecap='round' stroke-opacity='${n2(0.09 * density)}'/>`,
+      `<path d='${specks}' fill='none' stroke='#5a5a52' stroke-width='1.1' stroke-linecap='round' stroke-opacity='${n2(0.09 * density)}'/>`,
   );
 }
 

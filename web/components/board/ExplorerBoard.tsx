@@ -41,7 +41,7 @@ function washImage(seed: string, color: string, alpha: number): string {
   return `url("${svgDataUri(svg)}")`;
 }
 /** Highlighter inks; they multiply with the printed square like marker soaking into paper. */
-const WASH = { last: "#f6e98c", sel: "#b4dde4", alpha: 0.8 } as const;
+const WASH = { last: "#f4efb8", sel: "#b4dde4", alpha: 0.8 } as const;
 
 const ALL_SQUARES = Array.from({ length: 64 }, (_, i) => `${"abcdefgh"[i % 8]}${Math.floor(i / 8) + 1}`);
 
@@ -291,7 +291,7 @@ export function ExplorerBoard() {
           squareStyles,
           lightSquareStyle: { backgroundColor: PLATE_LIGHT },
           darkSquareStyle: { backgroundColor: PLATE_DARK },
-          dropSquareStyle: { boxShadow: "inset 0 0 0 3px rgba(255,252,238,0.75)" },
+          dropSquareStyle: { boxShadow: "inset 0 0 0 3px rgba(255,255,255,0.75)" },
           draggingPieceStyle: PLATE_DRAGGING_STYLE,
           onPieceDrop: ({ sourceSquare, targetSquare }) => (targetSquare ? tryMove(sourceSquare, targetSquare) : false),
           onSquareClick: ({ square }) => {

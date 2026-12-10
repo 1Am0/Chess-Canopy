@@ -62,7 +62,7 @@ tr[aria-selected="true"] > td > .row-tick {
 
 .wdb {
   --wdb-ink: #3a423c;
-  --wdb-white: #f7f2e5;
+  --wdb-white: #f8f8f6;
   --wdb-draw: #a9aca0;
   --wdb-black: #343d37;
   position: relative;
@@ -102,8 +102,8 @@ tr[aria-selected="true"] > td > .row-tick {
 .wdb-black {
   background-color: var(--wdb-black);
   background-image:
-    repeating-linear-gradient(45deg, rgb(255 250 235 / 0.1) 0 1px, transparent 1px 4px),
-    repeating-linear-gradient(135deg, rgb(255 250 235 / 0.1) 0 1px, transparent 1px 4px);
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.1) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(135deg, rgb(255 255 255 / 0.1) 0 1px, transparent 1px 4px);
 }
 /* Labels sit on solid chips so their contrast never depends on the pattern. */
 .wdb-chip {
@@ -122,7 +122,7 @@ tr[aria-selected="true"] > td > .row-tick {
 }
 .wdb-chip-black {
   background: #222a25;
-  color: #f7f2e5;
+  color: #f8f8f6;
 }
 .wdb-empty {
   background-color: color-mix(in oklab, var(--bar-draw) 12%, transparent);

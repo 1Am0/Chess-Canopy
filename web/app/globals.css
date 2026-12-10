@@ -30,12 +30,12 @@
   --brand-950: oklch(0.22 0.045 158);
 
   /* Neutral scale: warm paper (50-300) fading to green-tinted charcoal (700-950) */
-  --paper-50: oklch(0.985 0.008 88);
-  --paper-100: oklch(0.967 0.013 88);
-  --paper-200: oklch(0.935 0.019 88);
-  --paper-300: oklch(0.87 0.02 88);
-  --paper-400: oklch(0.71 0.018 95);
-  --paper-500: oklch(0.55 0.017 105);
+  --paper-50: oklch(0.99 0.002 88);
+  --paper-100: oklch(0.979 0.002 88);
+  --paper-200: oklch(0.958 0.002 88);
+  --paper-300: oklch(0.915 0.002 88);
+  --paper-400: oklch(0.71 0.012 95);
+  --paper-500: oklch(0.55 0.012 105);
   --paper-600: oklch(0.45 0.015 120);
   --paper-700: oklch(0.37 0.014 140);
   --paper-800: oklch(0.27 0.014 155);
@@ -43,38 +43,38 @@
   --paper-950: oklch(0.16 0.012 160);
 
   /* Semantic: light ("paper") */
-  --background: oklch(0.962 0.018 88);
+  --background: oklch(0.975 0.002 88);
   --foreground: oklch(0.2 0.022 165);
-  --card: oklch(0.983 0.011 88);
+  --card: oklch(0.989 0.002 88);
   --card-foreground: oklch(0.2 0.022 165);
-  --popover: oklch(0.986 0.009 88);
+  --popover: oklch(0.991 0.002 88);
   --popover-foreground: oklch(0.2 0.022 165);
   --primary: oklch(0.4 0.09 155);
-  --primary-foreground: oklch(0.975 0.012 95);
-  --secondary: oklch(0.932 0.02 88);
+  --primary-foreground: oklch(0.984 0.002 95);
+  --secondary: oklch(0.956 0.002 88);
   --secondary-foreground: oklch(0.27 0.02 160);
-  --muted: oklch(0.932 0.02 88);
+  --muted: oklch(0.956 0.002 88);
   --muted-foreground: oklch(0.44 0.02 110);
   --accent: oklch(0.912 0.036 140);
   --accent-foreground: oklch(0.29 0.06 157);
   --destructive: oklch(0.5 0.18 27);
   --destructive-foreground: oklch(0.985 0.005 27);
-  --border: oklch(0.86 0.022 88);
-  --input: oklch(0.6 0.02 95);
+  --border: oklch(0.909 0.002 88);
+  --input: oklch(0.6 0.012 95);
   --ring: oklch(0.5 0.11 155);
 
   /* Field Guide tokens (additive) */
   --ink: oklch(0.17 0.022 165);
-  --rule: oklch(0.86 0.022 88);
-  --rule-strong: oklch(0.6 0.02 95);
-  --specimen: oklch(0.925 0.032 92);
+  --rule: oklch(0.909 0.002 88);
+  --rule-strong: oklch(0.6 0.012 95);
+  --specimen: oklch(0.951 0.002 92);
   /* Canopy view score scale: ochre (low) / sand (mid) / teal-green (high); low and high differ in lightness. */
-  --tree-low: oklch(0.72 0.13 72);
-  --tree-mid: oklch(0.8 0.035 92);
+  --tree-low: oklch(0.72 0.059 72);
+  --tree-mid: oklch(0.87 0.002 92);
   --tree-high: oklch(0.42 0.09 175);
-  --tree-low-foreground: oklch(0.2 0.03 70);
-  --tree-mid-foreground: oklch(0.22 0.02 100);
-  --tree-high-foreground: oklch(0.975 0.012 95);
+  --tree-low-foreground: oklch(0.2 0.012 70);
+  --tree-mid-foreground: oklch(0.22 0.012 100);
+  --tree-high-foreground: oklch(0.984 0.002 95);
   /* Paper grain: static tile, alpha baked into the SVG (see body rule). */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.10 0 0 0 0 0.14 0 0 0 0 0.10 0 0 0 0.085 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
@@ -94,13 +94,13 @@
   --dur-thunk: 360ms;
 
   /* Low-frequency paper fibre: soft horizontal cloudiness under the fine grain. Static tile, alpha baked in. */
-  --fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.022 0.085' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.36 0 0 0 0 0.28 0 0 0 0 0.14 0.24 0 0 0 -0.075'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  --fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.022 0.085' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.3 0 0 0 0 0.3 0.24 0 0 0 -0.075'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
   /* Stamp ink density: soft blotches, alpha 0.55-1 (used as a mask, see .stamp) */
   --stamp-blotch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.035' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.5 0 0 0 0.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
   /* Letterpress: debossed type catches light on its lower edge and a hair of shade on its upper edge. */
-  --letterpress: 0 1px 0 oklch(1 0.01 92 / 0.7), 0 -0.5px 0 oklch(0.2 0.03 80 / 0.14);
+  --letterpress: 0 1px 0 oklch(1 0.002 92 / 0.7), 0 -0.5px 0 oklch(0.2 0.012 80 / 0.14);
   /* Lifted-corner shadow (sheet-curl) */
-  --curl-shadow: oklch(0.25 0.05 65 / 0.5);
+  --curl-shadow: oklch(0.25 0.012 65 / 0.5);
   /* Brand green for primary buttons (white text 5.4:1); --primary stays the text/ink green. */
   --btn-primary: var(--brand-700);
   /* Pencil as TEXT: full strength, AA on every paper tone. Never use --pencil at partial alpha for words. */
@@ -111,75 +111,75 @@
   --rule-gap: 1.75rem;
   --margin-x: 2.25rem;
   --stamp: var(--primary);
-  --paper-shadow: 0 1px 0 oklch(0.3 0.03 90 / 0.06), 0 8px 24px -8px oklch(0.3 0.04 100 / 0.25);
+  --paper-shadow: 0 1px 0 oklch(0.3 0.012 90 / 0.06), 0 8px 24px -8px oklch(0.3 0.012 100 / 0.25);
 
   /* Round 3 scrapbook tokens (light): kraft board, cream paper, tape, tags, pencil */
-  --desk: oklch(0.8 0.04 76);
-  --sheet: oklch(0.975 0.022 90);
-  --sheet-flat: oklch(0.988 0.012 90);
-  --sheet-under: oklch(0.89 0.052 80);
-  --strip: oklch(0.948 0.034 86);
-  --sheet-vignette: oklch(0.4 0.05 75 / 0.1);
-  --sheet-rim: oklch(0.998 0.01 92);
-  --sheet-specimen: oklch(0.93 0.036 92);
-  --tape-ochre: oklch(0.86 0.085 88 / 0.8);
+  --desk: oklch(0.945 0.002 76);
+  --sheet: oklch(0.984 0.002 90);
+  --sheet-flat: oklch(0.992 0.002 90);
+  --sheet-under: oklch(0.928 0.002 80);
+  --strip: oklch(0.966 0.002 86);
+  --sheet-vignette: oklch(0.4 0.012 75 / 0.1);
+  --sheet-rim: oklch(0.999 0.002 92);
+  --sheet-specimen: oklch(0.955 0.002 92);
+  --tape-ochre: oklch(0.909 0.002 88 / 0.8);
   --tape-sage: oklch(0.82 0.07 150 / 0.78);
   --tape-rose: oklch(0.84 0.07 20 / 0.74);
   --tape-sky: oklch(0.84 0.06 235 / 0.74);
   --tape-blend: multiply;
-  --photo-corner: oklch(0.27 0.02 60);
-  --string: oklch(0.52 0.07 70);
-  --tag: oklch(0.86 0.065 85);
-  --tag-edge: oklch(0.6 0.075 72);
-  --tag-reinforce: oklch(0.95 0.03 90);
-  --tag-ink: oklch(0.2 0.02 60);
+  --photo-corner: oklch(0.27 0.012 60);
+  --string: oklch(0.52 0.012 70);
+  --tag: oklch(0.909 0.002 85);
+  --tag-edge: oklch(0.6 0.012 72);
+  --tag-reinforce: oklch(0.968 0.002 90);
+  --tag-ink: oklch(0.2 0.012 60);
   --pencil: oklch(0.38 0.01 80);
-  --shadow-ink: oklch(0.25 0.04 65);
-  --scrim: oklch(0.22 0.03 60 / 0.45);
-  --sheet-shadow: inset 0 0 22px -4px var(--sheet-vignette), inset 0 0 0 0.5px oklch(0.4 0.04 80 / 0.14), 0.5px 1px 1px oklch(0.25 0.04 65 / 0.38), 2px 3px 4px -1px oklch(0.25 0.04 65 / 0.2), 7px 12px 24px -8px oklch(0.25 0.05 65 / 0.34);
-  --print-shadow: 0 0 0 1px oklch(0.25 0.03 70 / 0.55), 0.5px 1px 1px 1px oklch(0.25 0.04 65 / 0.3), 2px 4px 7px -1px oklch(0.25 0.04 65 / 0.34);
+  --shadow-ink: oklch(0.25 0.012 65);
+  --scrim: oklch(0.22 0.012 60 / 0.45);
+  --sheet-shadow: inset 0 0 22px -4px var(--sheet-vignette), inset 0 0 0 0.5px oklch(0.4 0.012 80 / 0.14), 0.5px 1px 1px oklch(0.25 0.012 65 / 0.38), 2px 3px 4px -1px oklch(0.25 0.012 65 / 0.2), 7px 12px 24px -8px oklch(0.25 0.012 65 / 0.34);
+  --print-shadow: 0 0 0 1px oklch(0.25 0.012 70 / 0.55), 0.5px 1px 1px 1px oklch(0.25 0.012 65 / 0.3), 2px 4px 7px -1px oklch(0.25 0.012 65 / 0.34);
 
 
   /* Paper kit v2 (round 3, step 2): cut cards, buttons, markers, notes (light) */
-  --btn-face: oklch(0.99 0.012 90);
-  --btn-face-hover: oklch(1 0.006 90);
-  --btn-face-press: oklch(0.935 0.034 88);
-  --btn-edge: oklch(0.36 0.03 100);
-  --btn-lip: oklch(0.3 0.04 70 / 0.38);
-  --btn-drop: oklch(0.3 0.04 70 / 0.26);
-  --btn-press: oklch(0.3 0.04 70 / 0.42);
-  --pop-shadow: 0.5px 1px 1px oklch(0.25 0.04 65 / 0.38), 2px 3px 4px -1px oklch(0.25 0.04 65 / 0.2), 8px 13px 22px -8px oklch(0.25 0.05 65 / 0.42);
-  --hilite: oklch(0.9 0.16 98 / 0.62);
+  --btn-face: oklch(0.993 0.002 90);
+  --btn-face-hover: oklch(1 0.002 90);
+  --btn-face-press: oklch(0.958 0.002 88);
+  --btn-edge: oklch(0.36 0.012 100);
+  --btn-lip: oklch(0.3 0.012 70 / 0.38);
+  --btn-drop: oklch(0.3 0.012 70 / 0.26);
+  --btn-press: oklch(0.3 0.012 70 / 0.42);
+  --pop-shadow: 0.5px 1px 1px oklch(0.25 0.012 65 / 0.38), 2px 3px 4px -1px oklch(0.25 0.012 65 / 0.2), 8px 13px 22px -8px oklch(0.25 0.012 65 / 0.42);
+  --hilite: oklch(0.9 0.072 98 / 0.62);
   --hilite-green: oklch(0.88 0.12 150 / 0.55);
   --hilite-pink: oklch(0.86 0.1 10 / 0.5);
   --hilite-blue: oklch(0.86 0.08 235 / 0.5);
   --hilite-blend: multiply;
-  --note: oklch(0.93 0.1 98);
-  --note-ink: oklch(0.24 0.03 80);
-  --note-pencil: oklch(0.38 0.09 60);
-  --note-flap: oklch(0.86 0.1 92);
+  --note: oklch(0.93 0.045 98);
+  --note-ink: oklch(0.24 0.012 80);
+  --note-pencil: oklch(0.38 0.041 60);
+  --note-flap: oklch(0.86 0.045 92);
   --note-bad: oklch(0.92 0.06 28);
   --note-bad-pencil: oklch(0.42 0.17 27);
   --note-bad-flap: oklch(0.85 0.075 28);
-  --envelope: oklch(0.9 0.05 82);
-  --envelope-edge: oklch(0.52 0.06 72);
+  --envelope: oklch(0.935 0.002 82);
+  --envelope-edge: oklch(0.52 0.012 72);
   --clip-steel: oklch(0.48 0.02 250);
   --clip-glint: oklch(0.93 0.01 250);
   --ink-wash: oklch(0.3 0.03 165);
 
   --chart-1: oklch(0.54 0.125 155);
   --chart-2: oklch(0.55 0.13 245);
-  --chart-3: oklch(0.7 0.15 75);
+  --chart-3: oklch(0.7 0.068 75);
   --chart-4: oklch(0.58 0.17 30);
   --chart-5: oklch(0.52 0.15 300);
 
-  --sidebar: oklch(0.945 0.018 88);
+  --sidebar: oklch(0.964 0.002 88);
   --sidebar-foreground: oklch(0.2 0.022 165);
   --sidebar-primary: oklch(0.4 0.09 155);
-  --sidebar-primary-foreground: oklch(0.975 0.012 95);
+  --sidebar-primary-foreground: oklch(0.984 0.002 95);
   --sidebar-accent: oklch(0.912 0.036 140);
   --sidebar-accent-foreground: oklch(0.29 0.06 157);
-  --sidebar-border: oklch(0.86 0.022 88);
+  --sidebar-border: oklch(0.909 0.002 88);
   --sidebar-ring: oklch(0.5 0.11 155);
 
   /* Data: results. Fills take white text; *-text variants are for text on surfaces. */
@@ -198,22 +198,22 @@
    * player's win/loss colors: paper, graphite and ink, flat, with a hairline outline.
    * The gloss tokens stay defined (consumers use them in box-shadow) but are no-ops.
    */
-  --bar-white: #f6f1e4;
+  --bar-white: #f7f7f5;
   --bar-draw: #8e9087;
   --bar-black: #25302a;
   --bar-border: rgb(30 42 34 / 0.6);
   --bar-white-fg: #222;
   --bar-draw-fg: #111;
-  --bar-black-fg: #f6f1e4;
+  --bar-black-fg: #f7f7f5;
   --bar-gloss-white: 0 0 0 0 transparent;
   --bar-gloss: 0 0 0 0 transparent;
 
   /* Board (default theme = "lichen", mirrors BOARD_THEMES.lichen) */
-  --board-light: #e8e4d4;
+  --board-light: #f0efea;
   --board-dark: #8fa08a;
   --arrow-candidate: oklch(0.44 0.19 262);
-  --arrow-preview: oklch(0.72 0.17 65);
-  --highlight-last: oklch(0.9 0.17 100);
+  --arrow-preview: oklch(0.72 0.077 65);
+  --highlight-last: oklch(0.9 0.077 100);
   --highlight-selected: oklch(0.62 0.19 255);
 }
 
@@ -1160,7 +1160,7 @@
     /* curled corner: the folded flap, a soft shade where it lifts, then the paper tiles */
     background-image:
       linear-gradient(to bottom right, var(--_flap) 50%, transparent 50%),
-      linear-gradient(135deg, transparent 49%, oklch(0.25 0.05 65 / 0.3) 52%, transparent 80%),
+      linear-gradient(135deg, transparent 49%, oklch(0.25 0.012 65 / 0.3) 52%, transparent 80%),
       var(--fibre),
       var(--sheet-tile);
     background-size:

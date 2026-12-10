@@ -23,7 +23,7 @@ function washImage(seed: string, color: string, alpha: number): string {
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><g fill='${color}'><path transform='translate(3 3)' fill-opacity='${alpha}' d='${washPath(seed, 94, 94, 4)}'/><path transform='translate(8 2)' fill-opacity='${alpha * 0.6}' d='${washPath(`${seed}b`, 86, 96, 3)}'/></g></svg>`;
   return `url("${svgDataUri(svg)}")`;
 }
-const WASH = { last: "#f6e98c", sel: "#b4dde4", alpha: 0.8 } as const;
+const WASH = { last: "#f4efb8", sel: "#b4dde4", alpha: 0.8 } as const;
 const ALL_SQUARES = Array.from({ length: 64 }, (_, i) => `${"abcdefgh"[i % 8]}${Math.floor(i / 8) + 1}`);
 
 /** The position on the Repertoire board (page-store line up to its cursor). */
@@ -183,7 +183,7 @@ export function RepertoireBoard({
           squareStyles,
           lightSquareStyle: { backgroundColor: PLATE_LIGHT },
           darkSquareStyle: { backgroundColor: PLATE_DARK },
-          dropSquareStyle: { boxShadow: "inset 0 0 0 3px rgba(255,252,238,0.75)" },
+          dropSquareStyle: { boxShadow: "inset 0 0 0 3px rgba(255,255,255,0.75)" },
           draggingPieceStyle: PLATE_DRAGGING_STYLE,
           onPieceDrop: ({ sourceSquare, targetSquare }) => (targetSquare ? tryMove(sourceSquare, targetSquare) : false),
           onSquareClick: ({ square }) => {
