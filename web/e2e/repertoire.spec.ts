@@ -257,3 +257,34 @@ test("back up, wipe, and restore brings the repertoire back", async ({ page }) =
   await dialog.getByRole("button", { name: "Restore" }).click();
   await expect(page.getByRole("combobox", { name: "Chapter" })).toContainText("Kept");
 });
+
+test("right-click a move for its options", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/repertoire");
+  await page.getByRole("button", { name: "New chapter" }).first().click();
+  await page.getByLabel("New chapter name").fill("Italian");
+  await page.keyboard.press("Enter");
+  for (const [a, b] of [["e2", "e4"], ["e7", "e5"], ["g1", "f3"]]) await move(page, a, b);
+  await page.getByRole("button", { name: "Previous move" }).click();
+  await move(page, "f1", "c4");
+  const tree = page.getByTestId("move-tree");
+
+  await tree.getByRole("button", { name: /Bc4/ }).click({ button: "right" });
+  const menu = page.getByRole("menu", { name: "Move Bc4" });
+  await menu.getByRole("menuitem", { name: "Make main line" }).click();
+  await tree.getByRole("button", { name: /e5/ }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Copy line as PGN" }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("1. e4 e5");
+
+  await tree.getByRole("button", { name: /Nf3/ }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Annotate" }).click();
+  await page.getByRole("menuitemcheckbox", { name: /Good move/ }).click();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(tree.getByRole("button", { name: /Nf3!/ })).toBeVisible();
+
+  await tree.getByRole("button", { name: /Nf3/ }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Delete from here" }).click();
+  await expect(tree.getByRole("button", { name: /Nf3/ })).toHaveCount(0);
+  await expect(tree.getByRole("button", { name: /Bc4/ })).toBeVisible();
+});

@@ -19,6 +19,7 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { MoveMenu } from "@/components/repertoire/MoveMenu";
 import { MoveTree } from "@/components/repertoire/MoveTree";
 import { DrillPanel } from "@/components/repertoire/DrillPanel";
 
@@ -371,7 +372,9 @@ function BuildPanel() {
         ) : ch && empty ? (
           <p className="py-2 text-sm text-muted-foreground">Play the first move on the board. Go back and play a different move to start a side line.</p>
         ) : ch ? (
-          <MoveTree ch={ch} current={nodeId} onSelect={go} />
+          <MoveMenu ch={ch}>
+            <MoveTree ch={ch} current={nodeId} onSelect={go} />
+          </MoveMenu>
         ) : null}
       </div>
       {ch && <Notes ch={ch} />}
