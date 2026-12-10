@@ -202,6 +202,14 @@ export async function deleteChapter(id: string): Promise<void> {
   await db.chapters.delete(id);
 }
 
+/** Reset the repertoire: every chapter of both sides and all drill history. Imported games are not touched. */
+export async function clearRepertoire(): Promise<void> {
+  await db.transaction("rw", db.chapters, db.cards, async () => {
+    await db.chapters.clear();
+    await db.cards.clear();
+  });
+}
+
 export async function listCards(): Promise<Card[]> {
   return db.cards.toArray();
 }

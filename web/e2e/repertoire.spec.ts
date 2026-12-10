@@ -17,10 +17,14 @@ test("build a chapter on the board, branch, annotate, and it survives a reload",
   const tree = page.getByTestId("move-tree");
   await expect(tree.getByRole("button", { name: /Bc4/ })).toBeVisible();
   await expect(tree.getByRole("button", { name: /Bb5/ })).toHaveAttribute("aria-current", "true");
-  await page.getByRole("button", { name: "Interesting move" }).click();
+  await page.getByRole("button", { name: "Annotate move" }).click();
+  await page.getByRole("menuitemcheckbox", { name: /Interesting move/ }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Annotation: !?" })).toBeVisible();
   await page.getByLabel("Note on this move").fill("Ruy instead");
   await page.getByLabel("Note on this move").blur();
-  await page.getByRole("button", { name: "Main line" }).click();
+  await page.getByRole("button", { name: "Move options" }).click();
+  await page.getByRole("menuitem", { name: "Make main line" }).click();
 
   await page.reload();
   await expect(page.getByRole("combobox", { name: "Chapter" })).toContainText("Italian");
@@ -165,4 +169,31 @@ test("drilling all chapters asks shared lines once and counts each move once", a
   await move(page, "c2", "c3");
   await expect(page.getByRole("heading", { name: "Line complete" })).toBeVisible();
   await expect(page.getByText("4 moves · 1 due")).toBeVisible(); // only the other line's 3.c3 is left
+});
+
+test("the chapter picker adds chapters, and Delete all chapters resets both sides", async ({ page }) => {
+  await page.goto("/repertoire");
+  await page.getByRole("button", { name: "New chapter" }).first().click();
+  await page.getByLabel("New chapter name").fill("One");
+  await page.keyboard.press("Enter");
+  await move(page, "e2", "e4");
+  // a second chapter from the picker itself
+  await page.getByRole("combobox", { name: "Chapter" }).click();
+  await page.getByRole("option", { name: "New chapter" }).click();
+  await page.getByLabel("New chapter name").fill("Two");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("combobox", { name: "Chapter" })).toContainText("Two");
+  await page.getByRole("radio", { name: "Repertoire as Black" }).click();
+  await page.getByRole("button", { name: "New chapter" }).first().click();
+  await page.getByLabel("New chapter name").fill("Three");
+  await page.keyboard.press("Enter");
+
+  await page.getByRole("button", { name: "Chapter options" }).click();
+  await page.getByRole("menuitem", { name: /Delete all chapters/ }).click();
+  await expect(page.getByText("Delete all 3 chapters (White and Black) and your drill history?")).toBeVisible();
+  await page.getByRole("button", { name: "Delete all" }).click();
+  await expect(page.getByText("No black openings yet")).toBeVisible();
+  await page.reload();
+  await page.getByRole("radio", { name: "Repertoire as White" }).click();
+  await expect(page.getByText("No white openings yet")).toBeVisible();
 });

@@ -14,8 +14,8 @@ import { EmptySpecimen } from "@/components/field";
 import { PaperSheet, UnderSheet } from "@/components/paper";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -78,7 +78,10 @@ function IconTip({ label, children }: { label: string; children: React.ReactNode
   );
 }
 
-type Edit = null | "new" | "rename" | "delete";
+const NEW = "__new";
+const IMPORT = "__import";
+
+type Edit = null | "new" | "rename" | "delete" | "deleteAll";
 
 /** One line: the chapter picker and a few icon buttons. Naming and deleting replace that line while they happen. */
 function Toolbar({ edit, setEdit }: { edit: Edit; setEdit: (e: Edit) => void }) {
@@ -90,6 +93,8 @@ function Toolbar({ edit, setEdit }: { edit: Edit; setEdit: (e: Edit) => void }) 
   const add = useRepertoire((s) => s.addChapter);
   const rename = useRepertoire((s) => s.renameChapter);
   const remove = useRepertoire((s) => s.deleteChapter);
+  const removeAll = useRepertoire((s) => s.deleteAll);
+  const allChapters = useRepertoire((s) => s.chapters);
   const move = useRepertoire((s) => s.moveChapter);
   const startDrill = useRepertoire((s) => s.startDrill);
   const setImport = useRepertoire((s) => s.setImport);
@@ -131,6 +136,24 @@ function Toolbar({ edit, setEdit }: { edit: Edit; setEdit: (e: Edit) => void }) 
       </form>
     );
   }
+  if (edit === "deleteAll") {
+    const n = allChapters.length;
+    return (
+      <div className="flex h-9 items-center justify-between gap-2 text-sm">
+        <span className="min-w-0 truncate">
+          Delete all {n} {n === 1 ? "chapter" : "chapters"} (White and Black) and your drill history?
+        </span>
+        <span className="flex shrink-0 gap-1">
+          <Button size="sm" variant="destructive" onClick={() => void removeAll().then(() => setEdit(null))}>
+            Delete all
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setEdit(null)}>
+            Keep
+          </Button>
+        </span>
+      </div>
+    );
+  }
   if (edit === "delete" && ch) {
     const moves = cardIds([ch]).size;
     return (
@@ -150,50 +173,47 @@ function Toolbar({ edit, setEdit }: { edit: Edit; setEdit: (e: Edit) => void }) 
     );
   }
 
+  const newChapter = () => {
+    setName("");
+    setEdit("new");
+  };
   return (
     <div className="flex items-center gap-1.5">
-      {chapters.length > 0 ? (
-        <Select value={ch?.id ?? ""} onValueChange={select}>
-          <SelectTrigger aria-label="Chapter" className="h-9 min-w-0 flex-1 font-serif text-[15px] [&>span]:truncate">
-            <SelectValue placeholder="Pick a chapter" />
-          </SelectTrigger>
-          <SelectContent>
-            {chapters.map((c) => {
-              const due = dueCount(c, cards);
-              return (
-                <SelectItem key={c.id} value={c.id} className="font-serif">
-                  {c.name}
-                  {due > 0 && <span className="ml-2 font-mono text-[11px] text-primary">{due} due</span>}
-                </SelectItem>
-              );
-            })}
-          </SelectContent>
-        </Select>
-      ) : (
-        <span className="flex-1 text-sm text-muted-foreground">No chapters yet</span>
-      )}
-      <IconTip label="New chapter">
-        <Button
-          size="icon"
-          variant="outline"
-          aria-label="New chapter"
-          onClick={() => {
-            setName("");
-            setEdit("new");
-          }}
-        >
-          <Plus />
-        </Button>
-      </IconTip>
-      <IconTip label="Import from Lichess or PGN">
-        <Button size="icon" variant="outline" aria-label="Import" onClick={openImport}>
-          <Upload />
-        </Button>
-      </IconTip>
+      {/* the chapter picker also holds the two ways to add one, like a Lichess study's chapter list */}
+      <Select
+        value={ch?.id ?? ""}
+        onValueChange={(v) => (v === NEW ? newChapter() : v === IMPORT ? openImport() : select(v))}
+      >
+        <SelectTrigger aria-label="Chapter" className="h-9 min-w-0 flex-1 font-serif text-[15px] [&>span]:truncate">
+          <SelectValue placeholder="Pick a chapter" />
+        </SelectTrigger>
+        <SelectContent>
+          {chapters.map((c) => {
+            const due = dueCount(c, cards);
+            return (
+              <SelectItem key={c.id} value={c.id} className="font-serif">
+                {c.name}
+                {due > 0 && <span className="ml-2 font-mono text-[11px] text-primary">{due} due</span>}
+              </SelectItem>
+            );
+          })}
+          {chapters.length > 0 && <SelectSeparator />}
+          <SelectItem value={NEW}>
+            <span className="inline-flex items-center gap-2">
+              <Plus className="size-4" /> New chapter
+            </span>
+          </SelectItem>
+          <SelectItem value={IMPORT}>
+            <span className="inline-flex items-center gap-2">
+              <Upload className="size-4" /> Import…
+            </span>
+          </SelectItem>
+        </SelectContent>
+      </Select>
       <IconTip label={`Drill all ${side} chapters: ${totalMoves} ${totalMoves === 1 ? "move" : "moves"}, ${totalDue} due`}>
-        <Button size="sm" className="h-9 px-2.5" disabled={!totalMoves} onClick={() => startDrill("side")} aria-label={`Drill${totalDue ? `, ${totalDue} due` : ""}`}>
-          <Dumbbell />
-          {totalDue > 0 && <span className="font-mono text-xs tabular-nums">{totalDue}</span>}
+        <Button size="sm" className="h-9 px-3" disabled={!totalMoves} onClick={() => startDrill("side")} aria-label={`Drill${totalDue ? `, ${totalDue} due` : ""}`}>
+          Drill
+          {totalDue > 0 && <span className="rounded-full bg-primary-foreground/20 px-1.5 font-mono text-xs tabular-nums">{totalDue}</span>}
         </Button>
       </IconTip>
       {ch && (
@@ -234,6 +254,10 @@ function Toolbar({ edit, setEdit }: { edit: Edit; setEdit: (e: Edit) => void }) 
               <Trash2 className="size-4" />
               Delete chapter
             </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setEdit("deleteAll")} className="text-[var(--loss-text)]">
+              <Trash2 className="size-4" />
+              Delete all chapters…
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       )}
@@ -258,6 +282,7 @@ function Notes({ ch }: { ch: Chapter }) {
   const isMain = !parent || ch.nodes[parent].children[0] === nodeId;
   const { n, white } = isRoot ? { n: 0, white: true } : moveNumber(node);
   const save = () => setComment(nodeId, text);
+  const glyphs = MOVE_NAGS.filter((g) => node.nags?.includes(g.nag)).map((g) => g.glyph).join(" ");
 
   return (
     <section aria-label="Selected move" className="-mx-3 -mb-3 -mt-2 shrink-0 space-y-2 border-t border-rule px-3 pt-2.5 pb-3">
@@ -274,37 +299,39 @@ function Notes({ ch }: { ch: Chapter }) {
         </p>
         {!isRoot && (
           <>
-            <div role="group" aria-label="Move annotation" className="flex">
-              {MOVE_NAGS.map((g) => {
-                const on = node.nags?.includes(g.nag) ?? false;
-                return (
-                  <Button
-                    key={g.nag}
-                    size="xs"
-                    variant={on ? "default" : "ghost"}
-                    aria-pressed={on}
-                    title={g.label}
-                    aria-label={g.label}
-                    className="min-w-7 px-1 font-mono"
-                    onClick={() => toggleNag(nodeId, g.nag)}
-                  >
-                    {g.glyph}
-                  </Button>
-                );
-              })}
-            </div>
-            <IconTip label={isMain ? "Already the main line" : "Make main line"}>
-              <span>
-                <Button size="xs" variant="ghost" className="size-7 px-0" disabled={isMain} onClick={() => promote(nodeId)} aria-label="Main line">
-                  <Star />
+            {/* glyphs: one small menu instead of six buttons; the button shows the glyph that is set */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="xs" variant={glyphs ? "secondary" : "ghost"} className="min-w-9 px-1.5 font-mono" aria-label={glyphs ? `Annotation: ${glyphs}` : "Annotate move"}>
+                  {glyphs || "!?"}
                 </Button>
-              </span>
-            </IconTip>
-            <IconTip label="Delete this move and everything after it">
-              <Button size="xs" variant="ghost" className="size-7 px-0" onClick={() => deleteFrom(nodeId)} aria-label="Delete from here">
-                <Trash2 />
-              </Button>
-            </IconTip>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-44">
+                {MOVE_NAGS.map((g) => (
+                  <DropdownMenuCheckboxItem key={g.nag} checked={node.nags?.includes(g.nag) ?? false} onSelect={(e) => e.preventDefault()} onCheckedChange={() => toggleNag(nodeId, g.nag)}>
+                    <span className="w-6 font-mono">{g.glyph}</span>
+                    {g.label}
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="xs" variant="ghost" className="size-7 px-0" aria-label="Move options">
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-52">
+                <DropdownMenuItem disabled={isMain} onSelect={() => promote(nodeId)}>
+                  <Star className="size-4" />
+                  {isMain ? "Already the main line" : "Make main line"}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => deleteFrom(nodeId)} className="text-[var(--loss-text)]">
+                  <Trash2 className="size-4" />
+                  Delete from here
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </>
         )}
       </div>

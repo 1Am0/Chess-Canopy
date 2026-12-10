@@ -65,6 +65,8 @@ export interface RepertoireState {
   addChapter: (name: string) => Chapter;
   renameChapter: (id: string, name: string) => void;
   deleteChapter: (id: string) => Promise<void>;
+  /** Delete every chapter (both sides) and all drill history. */
+  deleteAll: () => Promise<void>;
   moveChapter: (id: string, dir: -1 | 1) => void;
   importGames: (games: ParsedGame[], opts: { side: Color | "auto"; into: "new" | string; source?: string; sources?: (string | undefined)[]; names?: (string | undefined)[] }) => number;
 
@@ -206,6 +208,10 @@ export const useRepertoire = create<RepertoireState>()((set, get) => {
         const next = s.chapterId === id ? (sortChapters(chapters.filter((c) => c.side === s.side))[0]?.id ?? null) : s.chapterId;
         return { chapters, cards, chapterId: next, nodeId: s.chapterId === id ? ROOT : s.nodeId };
       });
+    },
+    deleteAll: async () => {
+      await dbm.clearRepertoire();
+      set({ chapters: [], cards: new Map(), chapterId: null, nodeId: ROOT, drill: null, mode: "build" });
     },
     moveChapter: (id, dir) => {
       const list = sideChapters(get().side);

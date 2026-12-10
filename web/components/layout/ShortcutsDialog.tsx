@@ -11,6 +11,8 @@ const SHORTCUTS: [string[], string][] = [
   [["↓"], "Jump to end"],
   [["F"], "Flip board"],
   [["Esc"], "Clear move preview"],
+  [["Right-drag"], "Repertoire: draw an arrow (Shift red, Alt blue, Ctrl yellow)"],
+  [["Right-click"], "Repertoire: circle a square"],
   [["?"], "Show this help"],
   [["Tab", "↑ ↓", "Enter"], "Tab to the move table, then ↑ ↓ and Enter select and play a candidate move"],
 ];

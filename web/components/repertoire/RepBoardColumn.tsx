@@ -156,11 +156,14 @@ function BuildBoard() {
               <ChevronsRight className={cn(!showNext && "opacity-40")} />
             </Button>
           </Tip>
-          <Tip label="Clear drawings. Right-drag draws an arrow, right-click a circle (Shift red, Alt blue, Ctrl yellow)">
-            <Button variant="outline" size="icon" className={btn} onClick={clearShapes} disabled={!node?.shapes} aria-label="Clear drawings">
-              <Eraser />
-            </Button>
-          </Tip>
+          {/* only there when this position has drawings to clear (how to draw is in the keyboard shortcuts help) */}
+          {node?.shapes && (
+            <Tip label="Clear drawings">
+              <Button variant="outline" size="icon" className={btn} onClick={clearShapes} aria-label="Clear drawings">
+                <Eraser />
+              </Button>
+            </Tip>
+          )}
           <Tip label="Flip board">
             <Button variant="outline" size="icon" className={btn} onClick={() => setFlipped(!flipped)} aria-pressed={flipped} aria-label="Flip board">
               <Repeat2 />
