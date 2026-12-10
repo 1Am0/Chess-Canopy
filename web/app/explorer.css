@@ -169,7 +169,8 @@ tr[aria-selected="true"] > td > .row-tick {
   min-width: 2.6rem;
   border-radius: 3px 5px 3px 4px / 4px 3px 5px 3px;
   padding: 2px 6px;
-  color: var(--ink);
+  /* the chip colours are light pastels in both themes, so the digits stay dark ink in dark mode too */
+  color: oklch(0.24 0.02 160);
   font-weight: 600;
   line-height: 1.25;
   text-align: center;

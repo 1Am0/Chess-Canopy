@@ -21,7 +21,7 @@ export function ShortcutsDialog() {
   return (
     <Dialog open={open} onOpenChange={(o) => setUi({ shortcutsOpen: o })}>
       <DialogContent className="sm:max-w-lg">
-        <DialogHeader kicker="Key to symbols">
+        <DialogHeader>
           <DialogTitle className="font-serif text-xl font-semibold tracking-tight">Keyboard shortcuts</DialogTitle>
           <DialogDescription>Shortcuts are paused while typing or when a dialog is open.</DialogDescription>
         </DialogHeader>

@@ -58,7 +58,7 @@ export function PlayerManager() {
   return (
     <Dialog open={open} onOpenChange={(o) => setUi({ managerOpen: o })}>
       <DialogContent>
-        <DialogHeader kicker="Collection register">
+        <DialogHeader>
           <DialogTitle className="font-serif text-xl font-semibold tracking-tight">Manage players</DialogTitle>
           <DialogDescription>All data stays in your browser. Export a player as schema v1 JSON for the Python CLI.</DialogDescription>
         </DialogHeader>

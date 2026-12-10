@@ -7,7 +7,7 @@ import { useCurrentChapter, useRepertoire } from "@/lib/repertoire/store";
 import { ROOT } from "@/lib/repertoire/types";
 import { EvalBar } from "@/components/board/EvalBar";
 import { PlayerStrip } from "@/components/board/PlayerStrip";
-import { PaperSheet, Tape, UnderSheet } from "@/components/paper";
+import { PaperSheet, UnderSheet } from "@/components/paper";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -43,8 +43,6 @@ function Mat({ fen, orientation, side, board, children }: { fen: string; orienta
     >
       <UnderSheet seed={5} dx={5} dy={6} rotate={0.7} />
       <PaperSheet className="flex flex-col gap-2 p-2 lg:p-2.5" data-testid="board-mat">
-        <Tape variant="sage" angle={-3} seed="mat-l" className="hidden lg:block -top-1.5 left-5" />
-        <Tape variant="sage" angle={3} seed="mat-r" className="hidden lg:block -top-1.5 right-5" />
         <div data-testid="strip-top" className="pl-10 max-sm:hidden">
           <PlayerStrip you={!bottomIsYou} color={bottomIsYou ? opp : side} />
         </div>

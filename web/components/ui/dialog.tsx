@@ -3,7 +3,6 @@ import * as React from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { XIcon } from "lucide-react";
 import { UnderSheet } from "@/components/paper/UnderSheet";
-import { CardTape } from "@/components/ui/paper-chrome";
 import { cn } from "@/lib/utils";
 
 const Dialog = DialogPrimitive.Root;
@@ -24,7 +23,7 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
 }
 
 /**
- * A card taped onto the page with a second sheet under it. `className` styles the positioned wrapper (width: `sm:max-w-md`);
+ * A card on the page with a second sheet under it. `className` styles the positioned wrapper (width: `sm:max-w-md`);
  * `bodyClassName` styles the card itself (padding, overflow). The close button is a small square paper chit.
  */
 function DialogContent({
@@ -49,7 +48,6 @@ function DialogContent({
           <div className={cn("paper-card relative grid max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto p-6 shadow-pop", bodyClassName)}>
             {children}
           </div>
-          <CardTape seed="dialog-tape" length={92} height={19} angle={-2.5} align="left" />
           {showCloseButton && (
             <DialogPrimitive.Close className="paper-btn absolute top-3 right-3 z-20 grid size-6 place-items-center rounded-[2px] text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring [&_svg]:size-3.5">
               <XIcon />

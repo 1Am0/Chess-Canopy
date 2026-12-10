@@ -10,7 +10,7 @@ import { MoveTable } from "@/components/explorer/MoveTable";
 import { GamesList } from "@/components/explorer/GamesList";
 import { SplitHandle } from "@/components/explorer/SplitHandle";
 import { clampGamesPane, useExplorerStore } from "@/lib/store";
-import { PaperSheet, Tape, UnderSheet } from "@/components/paper";
+import { PaperSheet, UnderSheet } from "@/components/paper";
 
 /**
  * The workspace column, as a stack of fixed-height slots so nothing moves when moves
@@ -30,12 +30,10 @@ export function ExplorerPanel() {
   const f = clampGamesPane(live ?? saved);
 
   return (
-    // One cream sheet with a second sheet peeking out from under it and a strip of tape across its top edge.
+    // One cream sheet with a second sheet peeking out from under it.
     <div className="relative isolate z-10 min-w-0 lg:h-full lg:min-h-0">
     <UnderSheet seed={7} dx={7} dy={8} rotate={-1} />
     <PaperSheet className="@container/sheet flex min-w-0 flex-col gap-2 p-3 pt-4 lg:h-full lg:min-h-0">
-      <Tape variant="ochre" angle={-3} seed="top-l" className="-top-1.5 left-6" />
-      <Tape variant="ochre" angle={2.5} seed="top-r" className="-top-1.5 right-6" />
       <PositionAnnouncer />
       <SideSwitch />
       <OpeningHeader />

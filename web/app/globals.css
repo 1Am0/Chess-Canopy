@@ -1129,146 +1129,46 @@
   }
 }
 
-@keyframes note-drop {
-  from {
-    scale: 1.07;
-    rotate: -3.5deg;
-  }
-}
-@keyframes note-peel {
-  to {
-    scale: 0.98;
-    rotate: 6deg;
-    translate: 0 -6px;
-  }
-}
-
 /* Toasts live outside @layer: Sonner injects unlayered CSS, which would beat anything layered. */
-  /*
-   * Toasts: sticky notes held with a strip of tape, a pencilled word on top. Sonner owns the box
-   * (position, stacking, swipe), so only skin and the ::before tape are set here. The kicker word comes
-   * from the toast type. Errors are a pink note with the pencil in destructive ink.
-   */
+/*
+ * Toasts: a small, quiet card (sheet colour, hairline border, soft shadow) with an inked mark. Only for passive news
+ * (an import finished, a link was copied); anything the user must act on is shown inline instead.
+ */
+.toaster .paper-note[data-styled="true"] {
+  --_mark: var(--primary);
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  color: var(--foreground);
+  background: var(--sheet);
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  box-shadow: 0 1px 2px var(--btn-drop), 0 10px 24px -14px var(--shadow-ink);
+  font-family: var(--font-sans);
+  cursor: pointer;
+}
+.toaster .paper-note[data-styled="true"][data-type="error"],
+.toaster .paper-note[data-styled="true"][data-type="warning"] {
+  --_mark: var(--destructive);
+  border-color: color-mix(in oklab, var(--destructive) 45%, var(--rule-strong));
+}
+.toaster .paper-note [data-title] {
+  font-weight: 500;
+}
+.toaster .paper-note [data-description] {
+  color: var(--muted-foreground);
+}
+.toaster .paper-note [data-icon] {
+  color: var(--_mark);
+}
+@media (forced-colors: active) {
   .toaster .paper-note[data-styled="true"] {
-    --_note: var(--note);
-    --_pencil: var(--note-pencil);
-    --_flap: var(--note-flap);
-    align-items: flex-start;
-    padding: 21px 18px 16px 16px;
-    color: var(--note-ink);
-    background-color: var(--_note);
-    /* curled corner: the folded flap, a soft shade where it lifts, then the paper tiles */
-    background-image:
-      linear-gradient(to bottom right, var(--_flap) 50%, transparent 50%),
-      linear-gradient(135deg, transparent 49%, oklch(0.25 0.012 65 / 0.3) 52%, transparent 80%),
-      var(--fibre),
-      var(--sheet-tile);
-    background-size:
-      14px 14px,
-      21px 21px,
-      auto,
-      auto;
-    background-position:
-      right bottom,
-      right bottom,
-      0 0,
-      0 0;
-    background-repeat: no-repeat, no-repeat, repeat, repeat;
-    /* a slight, repeatable tilt (individual property: Sonner owns `transform`) */
-    rotate: -0.8deg;
-    transform-origin: 28px 0;
-    cursor: pointer;
-    animation: note-drop var(--dur-settle) var(--ease-settle) both;
-    border: 1px solid color-mix(in oklab, var(--_pencil) 26%, transparent);
-    border-radius: 1px;
-    box-shadow: var(--pop-shadow);
-    font-family: var(--font-sans);
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+    box-shadow: none;
   }
-  .toaster li.paper-note[data-styled="true"]:nth-child(3n + 2) {
-    rotate: 0.7deg;
-  }
-  .toaster li.paper-note[data-styled="true"]:nth-child(3n) {
-    rotate: -0.35deg;
-  }
-  /* leaving: peels up from the tape */
-  .toaster .paper-note[data-styled="true"][data-removed="true"] {
-    animation: note-peel 220ms cubic-bezier(0.5, 0, 0.8, 0.6) both;
-  }
-  .toaster .paper-note[data-styled="true"][data-type="error"] {
-    --_note: var(--note-bad);
-    --_pencil: var(--note-bad-pencil);
-    --_flap: var(--note-bad-flap);
-  }
-  .toaster .paper-note[data-styled="true"]::before {
-    content: "";
-    position: absolute;
-    z-index: 2;
-    top: -9px;
-    left: 22px;
-    right: auto;
-    bottom: auto;
-    width: 62px;
-    height: 17px;
-    transform: rotate(-2deg);
-    background:
-      linear-gradient(to bottom, transparent 18%, oklch(1 0 0 / 0.3) 18% 40%, transparent 40%), var(--tape-ochre);
-    mix-blend-mode: var(--tape-blend);
-    mask: var(--tape-mask-sm) 0 0 / 100% 100% no-repeat;
-    -webkit-mask: var(--tape-mask-sm) 0 0 / 100% 100% no-repeat;
-    pointer-events: none;
-  }
-  .toaster .paper-note[data-styled="true"][data-type="error"]::before {
-    background:
-      linear-gradient(to bottom, transparent 18%, oklch(1 0 0 / 0.3) 18% 40%, transparent 40%), var(--tape-sage);
-  }
-  .toaster .paper-note [data-title] {
-    color: var(--note-ink);
-    font-weight: 500;
-  }
-  .toaster .paper-note [data-description] {
-    color: color-mix(in oklab, var(--note-ink) 84%, var(--_note));
-  }
-  .toaster .paper-note [data-icon] {
-    color: var(--_pencil);
-    margin-top: 1px;
-  }
-  .toaster .paper-note [data-content]::before {
-    content: "Note";
-    display: block;
-    font-family: var(--font-hand);
-    font-size: 1.1rem;
-    font-weight: 600;
-    line-height: 1;
-    margin-bottom: 1px;
-    color: var(--_pencil);
-  }
-  .toaster .paper-note[data-type="success"] [data-content]::before {
-    content: "Noted";
-  }
-  .toaster .paper-note[data-type="warning"] [data-content]::before {
-    content: "Caution";
-  }
-  .toaster .paper-note[data-type="error"] [data-content]::before {
-    content: "Problem";
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .toaster .paper-note[data-styled="true"],
-    .toaster .paper-note[data-styled="true"][data-removed="true"] {
-      animation: none;
-    }
-  }
-  @media (forced-colors: active) {
-    .toaster .paper-note[data-styled="true"] {
-      background-image: none;
-      background-color: Canvas;
-      color: CanvasText;
-      border-color: CanvasText;
-      box-shadow: none;
-    }
-    .toaster .paper-note[data-styled="true"]::before {
-      display: none;
-    }
-  }
+}
 
 @layer base {
   * {
@@ -1375,4 +1275,15 @@
 .move-tree > .tree-branches > .tree-row::before,
 .move-tree > .tree-branches > .tree-row::after {
   display: none;
+}
+
+/*
+ * Hover intent for the desktop rail: opening on plain hover waits 250ms, so a pointer that only passes over the rail
+ * (or rests at the screen edge on load) does not throw it over the page. Leaving closes it at once; keyboard focus and
+ * open menus are not delayed.
+ */
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+  .rail:hover:not(:focus-within, :has([aria-expanded="true"])) [class*="rail-open:"] {
+    transition-delay: 250ms !important;
+  }
 }

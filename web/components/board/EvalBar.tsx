@@ -159,16 +159,6 @@ export function EvalBar({ fen: fenProp, orientation: orientationProp }: { fen?: 
           </span>
         )
       )}
-      {/* search depth, written in the empty margin under the bar (the bottom player strip is indented past it); it counts up while the browser engine keeps searching */}
-      {ok && ok.depth > 0 && (
-        <span
-          aria-hidden
-          data-testid="eval-depth"
-          className="pointer-events-none absolute top-[calc(100%+5px)] left-1/2 -translate-x-1/2 font-mono text-[10px] leading-none font-medium tracking-tight text-pencil tabular-nums whitespace-nowrap"
-        >
-          d{ok.depth}
-        </span>
-      )}
     </div>
   );
 }

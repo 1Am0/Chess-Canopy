@@ -445,7 +445,7 @@ function Preview({ found, onBack, onDone }: { found: Found[]; onBack: () => void
                     className="w-full truncate rounded-[2px] border border-transparent bg-transparent px-1 py-0.5 font-serif text-sm outline-none hover:border-rule-strong/50 focus:border-rule-strong focus:bg-sheet-flat"
                   />
                   <span className="block px-1 font-mono text-[11px] text-muted-foreground">
-                    {r.side ? `${r.side === "white" ? "♔" : "♚"} · ` : ""}
+                    {r.side ? `${r.side === "white" ? "White" : "Black"} · ` : ""}
                     {r.lines} {r.lines === 1 ? "line" : "lines"} · {r.moves} moves
                   </span>
                   </span>
@@ -573,7 +573,7 @@ export function RepImportDialog() {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && close()}>
       <DialogContent className="sm:max-w-xl">
-        <DialogHeader kicker="Add lines">
+        <DialogHeader>
           <DialogTitle className="font-serif text-xl font-semibold tracking-tight">Import openings</DialogTitle>
           <DialogDescription>Every variation, comment, glyph, arrow and circle comes along. Stored only in this browser.</DialogDescription>
         </DialogHeader>

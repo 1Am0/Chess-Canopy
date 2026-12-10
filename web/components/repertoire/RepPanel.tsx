@@ -11,7 +11,7 @@ import { MOVE_NAGS, ROOT, type Chapter } from "@/lib/repertoire/types";
 import { getAuth } from "@/lib/repertoire/lichess-auth";
 import { PencilUnderline } from "@/components/explorer/ink";
 import { EmptySpecimen } from "@/components/field";
-import { PaperSheet, Tape, UnderSheet } from "@/components/paper";
+import { PaperSheet, UnderSheet } from "@/components/paper";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -336,10 +336,13 @@ function BuildPanel() {
 
   return (
     <>
-      <div className="shrink-0 pt-1">
-        <Toolbar edit={edit} setEdit={setEdit} />
-      </div>
-      <div className={cn("-mx-3 min-h-40 flex-1 overflow-y-auto border-t border-rule px-3 py-2 max-lg:max-h-[50dvh]", !ch && "-mb-3")}>
+      {/* with no chapters the empty state below carries the same two actions, so the toolbar would only repeat them */}
+      {(chapters.length > 0 || edit) && (
+        <div className="shrink-0 pt-1">
+          <Toolbar edit={edit} setEdit={setEdit} />
+        </div>
+      )}
+      <div className={cn("-mx-3 min-h-40 flex-1 overflow-y-auto px-3 py-2 max-lg:max-h-[50dvh]", (chapters.length > 0 || edit) && "border-t border-rule", !ch && "-mb-3")}>
         {chapters.length === 0 && edit !== "new" ? (
           <EmptySpecimen
             title={`No ${side} openings yet`}
@@ -368,15 +371,13 @@ function BuildPanel() {
   );
 }
 
-/** The explorer's sheet, line for line: two strips of tape, the side tabs inside it, the working area under them. */
+/** The explorer's sheet, line for line: the side tabs inside it, the working area under them. */
 export function RepPanel() {
   const mode = useRepertoire((s) => s.mode);
   return (
     <div className="relative isolate z-10 flex min-w-0 flex-1 flex-col lg:h-full lg:min-h-0">
       <UnderSheet seed={7} dx={7} dy={8} rotate={-1} />
       <PaperSheet as="section" className="flex min-w-0 flex-1 flex-col gap-2 p-3 pt-4 lg:h-full lg:min-h-0" aria-label={mode === "drill" ? "Drill" : "Repertoire"}>
-        <Tape variant="ochre" angle={-3} seed="top-l" className="-top-1.5 left-6" />
-        <Tape variant="ochre" angle={2.5} seed="top-r" className="-top-1.5 right-6" />
         <SideTabs />
         {mode === "drill" ? <div className="flex min-h-0 flex-1 flex-col gap-3 pt-1"><DrillPanel /></div> : <BuildPanel />}
       </PaperSheet>

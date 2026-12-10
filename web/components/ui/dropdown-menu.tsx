@@ -2,12 +2,11 @@
 import * as React from "react";
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
 import { InkTick } from "@/components/field/InkTick";
-import { CardTape } from "@/components/ui/paper-chrome";
 import { cn } from "@/lib/utils";
 import { keepNavKeysLocal } from "@/components/ui/keys";
 
 /*
- * Menus are index cards: a cream card over an offset second card, a strip of tape across the top, printed rows. The
+ * Menus are index cards: a cream card over an offset second card, printed rows. The
  * highlighted row gets a marker wash (see `.paper-row`); checked items carry an ink tick that draws itself.
  */
 const DropdownMenu = DropdownMenuPrimitive.Root;
@@ -37,7 +36,6 @@ function DropdownMenuContent({
         className={cn("paper-card relative z-50 min-w-[8rem] p-1 text-popover-foreground data-[state=open]:paper-settle", className)}
         {...props}
       >
-        <CardTape seed="menu" />
         <div className="max-h-[calc(var(--radix-dropdown-menu-content-available-height)-1.5rem)] overflow-x-hidden overflow-y-auto">{children}</div>
       </DropdownMenuPrimitive.Content>
     </DropdownMenuPrimitive.Portal>

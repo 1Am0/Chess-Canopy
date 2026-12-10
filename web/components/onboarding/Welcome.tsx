@@ -1,131 +1,86 @@
 "use client";
 
-import { ShieldCheck } from "lucide-react";
-import { Logo } from "@/components/layout/Logo";
-import { Kicker } from "@/components/field";
-import {
-  Handnote,
-  PaperSheet,
-  Tape,
-  UnderSheet,
-} from "@/components/paper";
-import { SpecimenPlate } from "@/components/onboarding/SpecimenPlate";
+import Link from "next/link";
+import { ArrowRight, BookMarked, Compass, Dumbbell, ShieldCheck } from "lucide-react";
+import { PaperSheet } from "@/components/paper";
+import { usePageHref } from "@/components/layout/Header";
 import { ImportForm } from "@/components/players/ImportForm";
+import { SamplePreview } from "@/components/onboarding/SamplePreview";
 
-const STEPS = [
+const FEATURES = [
   {
-    numeral: "I",
-    title: "Import",
-    text: "Pull your games from chess.com or Lichess, or drop a PGN / JSON file.",
+    icon: Compass,
+    title: "Explore your games",
+    text: "Step through any opening and see how often you reach each position and how you score from it.",
   },
   {
-    numeral: "II",
-    title: "Explore",
-    text: "Play moves on the board and see how you actually score from every position.",
+    icon: BookMarked,
+    title: "Build a repertoire",
+    text: "Write down the lines you want to play, or import them from a PGN or a Lichess study.",
   },
   {
-    numeral: "III",
-    title: "Filter",
-    text: "Switch between White and Black, then slice by result, time control, rating, date or opponent.",
+    icon: Dumbbell,
+    title: "Drill it",
+    text: "The board plays your opponents' replies; spaced repetition brings back the moves you miss.",
   },
 ];
 
-// Each sheet settles in once on first load, staggered by --i (see .settle in app/shell.css). Off under reduced motion.
-const enter = "settle";
-const at = (i: number, rot = 0) => ({ "--i": i, "--settle-rot": `${rot}deg` }) as React.CSSProperties;
-
-function Plate() {
-  return (
-    <>
-      <div className="relative isolate flex min-h-0 flex-1 flex-col">
-        <UnderSheet seed="welcome-mat" dx={5} dy={6} rotate={0.7} />
-        <PaperSheet className="flex min-h-0 flex-1 flex-col p-4 sm:p-5 lg:p-4">
-          <Tape
-            variant="ochre"
-            length={96}
-            angle={2}
-            seed="welcome-c"
-            className="-top-2.5 left-[34%]"
-          />
-          <div className="relative flex min-h-0 flex-1 flex-col">
-            <SpecimenPlate className="flex-1" />
-          </div>
-        </PaperSheet>
-      </div>
-      <Handnote
-        seed="plate-note"
-        rotate={-2}
-        className="mt-6 ml-[22%] block w-fit text-[20px] lg:mt-4"
-        arrow={{ x1: -10, y1: 2, x2: -42, y2: -22 }}
-      >
-        wider ribbon = played more often
-      </Handnote>
-    </>
-  );
-}
-
 /**
- * The landing page as a scrapbook spread on the desk: the headline on a cream sheet over an under-sheet, the import form on
- * an index card, the specimen plate as a print held by photo corners, the steps as numbered paper tabs, one pencil note.
+ * The first screen, shown until any games are imported: what the app does (headline and an example of the explorer),
+ * the one thing to do next (import games, the form itself is the call to action), and the second path for people who
+ * only want to prepare lines (the repertoire works without games). No tours, no popups.
  */
 export function Welcome() {
+  const repertoireHref = usePageHref("/repertoire");
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 pt-8 pb-8 sm:px-8 sm:pt-10 sm:pb-10 lg:max-w-[1400px] lg:px-6 lg:pt-6 lg:pb-5">
-      <div className="grid gap-8 lg:flex-1 lg:grid-cols-2 lg:gap-x-8 lg:gap-y-5 lg:grid-rows-[auto_minmax(auto,1fr)_auto]">
-        <div className={`relative isolate lg:col-start-1 lg:row-start-1 ${enter}`} style={at(0, -0.6)}>
-          <UnderSheet seed="welcome-head" dx={6} dy={7} rotate={-0.8} />
-          <PaperSheet as="section" curl className="px-5 py-6 sm:px-9 sm:py-9 lg:py-5">
-            <Tape variant="ochre" length={110} angle={-3} seed="welcome-a" className="-top-2.5 left-[8%]" />
-            <div className="flex items-center gap-2">
-              <Logo className="size-5 text-primary" />
-              <Kicker className="mb-0 text-xs">A field guide to your own openings</Kicker>
-            </div>
-            <h1 className="letterpress mt-3 font-serif text-4xl leading-[1.04] font-semibold tracking-tight text-ink [font-variation-settings:'opsz'_72] min-[400px]:text-5xl sm:text-6xl lg:text-5xl">
-              Your openings, <em className="font-normal">from your own games</em>
-            </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg lg:mt-3 lg:text-base lg:[@media(max-height:800px)]:hidden">
-              Chess Canopy builds an opening explorer out of the games you have played, and shows how you actually score from every position.
-            </p>
-          </PaperSheet>
-        </div>
+    <div className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col px-5 py-8 sm:px-8 sm:py-12 lg:py-14">
+      <section className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-14">
+        <div className="min-w-0">
+          <h1 className="font-serif text-4xl leading-[1.08] font-semibold tracking-tight text-ink [font-variation-settings:'opsz'_72] text-balance sm:text-5xl">
+            See how you really score in every opening you play
+          </h1>
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+            Import your games to explore every position by your own results. Then build a repertoire and drill it until it sticks.
+          </p>
 
-        {/* the focal point: the import form, on the biggest, brightest sheet */}
-        <div className={`relative isolate lg:col-start-1 lg:row-start-2 lg:self-start ${enter}`} style={at(1, 0.5)}>
-          <UnderSheet seed="welcome-form" dx={5} dy={6} rotate={0.7} />
-          <PaperSheet as="section" curl="left" aria-labelledby="welcome-import-title" className="p-4 sm:p-6 lg:p-5">
-            <Tape variant="sage" length={92} angle={2.5} seed="welcome-b" className="-top-2.5 right-[10%]" />
-            <h2 id="welcome-import-title" className="letterpress mb-4 border-b-[1.5px] border-margin pb-2 font-serif text-2xl leading-tight font-semibold tracking-tight lg:mb-3">
+          <PaperSheet as="section" aria-labelledby="welcome-import-title" className="mt-8 max-w-xl p-4 sm:p-6">
+            <h2 id="welcome-import-title" className="mb-4 text-base font-semibold text-foreground">
               Import your games
             </h2>
             <ImportForm idPrefix="welcome" />
-            <p className="mt-3 flex items-start gap-2 text-sm leading-snug text-muted-foreground">
-              <ShieldCheck className="mt-px size-4 shrink-0 text-primary" aria-hidden="true" />
-              <span>Runs entirely in your browser. Your games are never uploaded.</span>
-            </p>
           </PaperSheet>
+
+          <div className="mt-5 max-w-xl space-y-2 text-sm text-muted-foreground">
+            <p>
+              Only want to prepare lines?{" "}
+              <Link href={repertoireHref} className="inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline">
+                Build a repertoire <ArrowRight className="size-3.5" aria-hidden />
+              </Link>{" "}
+              No games needed.
+            </p>
+            <p className="flex items-start gap-2">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+              <span>Everything runs in your browser. Your games are never uploaded.</span>
+            </p>
+          </div>
         </div>
 
-        <div className={`flex min-h-0 min-w-0 flex-col lg:col-start-2 lg:row-span-2 lg:row-start-1 ${enter}`} style={at(2, -0.4)}>
-          <Plate />
+        <div className="min-w-0 lg:pt-2">
+          <SamplePreview />
         </div>
+      </section>
 
-        {/* three quiet notes, not cards: they should not compete with the form */}
-        <ol className={`grid gap-4 md:grid-cols-3 lg:col-span-2 lg:row-start-3 lg:gap-8 ${enter}`} style={at(3)}>
-          {STEPS.map((s) => (
-            <li key={s.title} className="flex gap-3 border-t border-dashed border-rule-strong/70 pt-3">
-              <span aria-hidden className="font-serif text-lg leading-6 text-primary italic">
-                {s.numeral}.
-              </span>
-              <div className="min-w-0">
-                <h2 className="label-caps text-xs text-foreground">{s.title}</h2>
-                <p className="mt-1 text-sm leading-snug text-muted-foreground">{s.text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </div>
+      <ul className="mt-14 grid gap-6 border-t border-rule pt-8 sm:grid-cols-3 sm:gap-8">
+        {FEATURES.map(({ icon: Icon, title, text }) => (
+          <li key={title} className="min-w-0">
+            <Icon className="size-5 text-primary" aria-hidden />
+            <h2 className="mt-2 text-sm font-semibold text-foreground">{title}</h2>
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{text}</p>
+          </li>
+        ))}
+      </ul>
 
-      <p className="mt-6 text-center text-xs text-muted-foreground lg:mt-3">Free and open source (MIT).</p>
+      <p className="mt-10 text-center text-xs text-muted-foreground">Free and open source (MIT).</p>
     </div>
   );
 }

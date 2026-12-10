@@ -85,9 +85,17 @@ values move. New tokens are additive.
    from the current position as a left-to-right branching tree: branch
    thickness = games, colour = your score, labels in mono. Click a branch to
    play that line.
-5. **Almanac welcome page:** a large serif headline, steps numbered I, II, III
-   as marginalia rather than cards, and a hairline "specimen plate" of an
-   opening tree.
+5. **Welcome page** (revised in the UX refresh, see `ux-research.md`): a large
+   serif headline that says what you get, the import form as the one call to
+   action, a quiet link to the repertoire for people without games, and a still
+   example of the real explorer (board plus move table) in place of the old
+   ribbon "specimen plate", which showed a view the app no longer has.
+
+The UX refresh also took out the purely decorative pieces that competed with
+the data: strips of tape on sheets, menus and dialogs, sticky-note toasts with a
+pencilled word, jargon kickers over dialog titles ("Accession", "Sampling
+criteria") and the engine depth under the eval bar (it is in the bar's tooltip).
+The paper texture, serif type, plate board and ink colours stay.
 
 ## Constraints that do not change
 

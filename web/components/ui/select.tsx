@@ -3,7 +3,6 @@ import * as React from "react";
 import { Select as SelectPrimitive } from "radix-ui";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { InkTick } from "@/components/field/InkTick";
-import { CardTape } from "@/components/ui/paper-chrome";
 import { cn } from "@/lib/utils";
 
 const Select = SelectPrimitive.Root;
@@ -44,7 +43,6 @@ function SelectContent({
         )}
         {...props}
       >
-        <CardTape variant="sage" seed="select" />
         <SelectPrimitive.ScrollUpButton className="flex cursor-default items-center justify-center py-1">
           <ChevronUpIcon className="size-4" />
         </SelectPrimitive.ScrollUpButton>

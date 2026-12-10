@@ -1,13 +1,10 @@
 "use client";
 import { useSyncExternalStore } from "react";
-import { useExplorerStore } from "@/lib/store";
 import { Toaster as Sonner, toast, type ToasterProps } from "sonner";
 
 /*
- * Toasts are sticky notes held on with a strip of tape (slightly tilted, with a curled corner, dropping in and
- * peeling up when they leave; see globals.css), with a pencilled word on top (Noted / Note / Caution /
- * Problem, drawn by CSS from the toast type in globals.css `.paper-note`). Errors are a pink note with the pencil in
- * destructive ink. Icons are small inked marks instead of stock glyphs. Sonner keeps the box, stacking and swipe.
+ * Toasts are small quiet cards (see globals.css `.paper-note`) for passive news only: an import finished, a link was
+ * copied. Icons are small inked marks instead of stock glyphs. Sonner keeps the box, stacking and swipe.
  */
 const mark = (children: React.ReactNode) => (
   <svg
@@ -54,17 +51,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
     () => window.matchMedia(PHONE).matches,
     () => false,
   );
-  const sheetOpen = useExplorerStore(
-    (s) => s.filtersOpen || s.importOpen || s.managerOpen,
-  );
-  // Phones: bottom-centre above the home indicator (a note at the top covered the header and the first board
-  // ranks). Desktop: bottom-right, moving to the top while a sheet/dialog is open so the notes never cover its
-  // footer buttons.
-  const position = phone
-    ? "bottom-center"
-    : sheetOpen
-      ? "top-right"
-      : "bottom-right";
+  // Phones: bottom-centre above the home indicator. Desktop: top-centre, over the top edge of the board, where a
+  // note never covers the move table, the notes box or a dialog's footer buttons.
+  const position = phone ? "bottom-center" : "top-center";
   return (
     // Tap or click a note to dismiss it (swipe works too). The wrapper adds no box.
     <div
@@ -81,9 +70,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
         position={position}
         duration={3000}
         swipeDirections={
-          phone ? ["bottom", "left", "right"] : ["right", "top", "bottom"]
+          phone ? ["bottom", "left", "right"] : ["top", "left", "right"]
         }
-        offset={{ top: 68, right: 16, bottom: 16, left: 16 }}
+        offset={{ top: 14, right: 16, bottom: 16, left: 16 }}
         mobileOffset={{
           bottom: "calc(16px + env(safe-area-inset-bottom))",
           left: 12,
