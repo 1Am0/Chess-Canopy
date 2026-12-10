@@ -134,3 +134,33 @@ dialogs, filter sheet, toasts; desktop and phone; light and dark.
 - Show the repertoire's coverage of your actual games once the comparison
   feature exists, in the empty space under the move table.
 - A single "What's due today" count on the rail's Repertoire icon.
+
+## Follow-up: the sidebar
+
+The owner felt the rail had too many buttons. Research checked before acting on it:
+
+- **chess.com** keeps its left sidebar to the main sections (Play, Puzzles, Learn,
+  Watch, News, Social, More) and puts preferences behind a cog at the foot of the
+  sidebar; move sound, for example, lives on its Board & Pieces settings page.
+- **Lichess** has six section menus in its top bar; sound, theme and board
+  preferences are in the menu under your name, top right.
+- **NN/g, Utility navigation:** secondary tools belong either together in an
+  expected spot (top right, or the foot of a navigation area) or *next to the
+  content they affect*. Its caution: a gear icon can hide important tools too
+  well, so only hide what is used rarely.
+- **NN/g menu guidance and Hick's law:** fewer items in the global navigation
+  make each one easier to find; don't mix navigation with commands.
+
+So the research agreed with the owner, with one refinement: move each command
+next to what it changes instead of hiding everything behind one menu.
+
+The rail went from nine controls to four:
+
+| Was in the rail | Now |
+| --- | --- |
+| Explorer, Repertoire | Unchanged: the rail is navigation. |
+| Player picker | Unchanged (it chooses whose games the explorer shows). |
+| Import games | Inside the player picker, with Manage players: it adds players. |
+| Filters | Removed: the "+ Add filter" link in the explorer's filter row, right above the results it changes, does the same; with filters on, that row now also has Edit. |
+| Sound, Dark mode, Shortcuts | One **Settings** menu at the foot of the rail (the ••• menu on phones became the same Settings menu). `?` still opens the shortcuts. |
+| "Opens" tab on the rail's edge | Removed (decoration over the board). |

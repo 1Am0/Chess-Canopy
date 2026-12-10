@@ -51,7 +51,8 @@ function chipsFor(filters: Filters): { label: string; clear: Partial<Filters> }[
 /**
  * Fixed 32px row that is always present, so applying or clearing a filter never moves
  * anything below it. Active filters are removable chips in a single-line horizontal
- * scroll strip; with none it reads "All games · no filters".
+ * scroll strip with Edit and Clear all; with none it reads "All games · no filters" and "+ Add filter". This row is
+ * the only way into the filter sheet: it sits next to the results it changes.
  */
 export function FilterRow({ className }: { className?: string }) {
   const filters = useExplorerStore((s) => s.filters);
@@ -90,6 +91,9 @@ export function FilterRow({ className }: { className?: string }) {
               </span>
             ))}
           </div>
+          <Button variant="ghost" size="sm" aria-label="Edit filters" className={LINK_BTN} onClick={() => setUi({ filtersOpen: true })}>
+            Edit
+          </Button>
           <Button variant="ghost" size="sm" className={LINK_BTN} onClick={clear}>
             Clear all
           </Button>

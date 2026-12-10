@@ -54,12 +54,14 @@ test("dark mode follows the system until toggled, and the choice persists (R4)",
   await page.emulateMedia({ colorScheme: "dark" });
   await importSampleJson(page);
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
-  await page.getByRole("button", { name: "Dark mode" }).click();
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Dark mode" }).click();
   await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
   await page.reload();
   await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
   // The shortcuts help is reachable at every width.
-  await page.getByRole("button", { name: "Keyboard shortcuts" }).click();
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("menuitem", { name: /Keyboard shortcuts/ }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   // Arrow keys inside the dialog must not step through the line.
   await page.keyboard.press("ArrowDown");
@@ -72,7 +74,7 @@ test("popovers and the opponent picker have names (L2, M8)", async ({ page }) =>
   await page.getByRole("button", { name: /^Players:/ }).click();
   await expect(page.getByRole("dialog", { name: "Choose players" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: /^Filters/ }).click();
+  await page.getByRole("button", { name: "Add filter" }).click();
   await page.getByRole("combobox", { name: "Opponent" }).click();
   await expect(page.getByRole("dialog", { name: "Opponents" })).toBeVisible();
 });
@@ -88,7 +90,7 @@ test("320px: header controls do not overlap (H3)", async ({ page }) => {
       })
       .filter((x) => x.w > 0),
   );
-  expect(boxes.length).toBeGreaterThanOrEqual(4);
+  expect(boxes.length).toBeGreaterThanOrEqual(2); // player picker and Settings
   for (let i = 0; i < boxes.length; i++) {
     expect(boxes[i].l, `${boxes[i].name} starts off-screen`).toBeGreaterThanOrEqual(0);
     expect(boxes[i].r, `${boxes[i].name} ends off-screen`).toBeLessThanOrEqual(320.5);
@@ -102,7 +104,7 @@ test("320px: header controls do not overlap (H3)", async ({ page }) => {
 
 test("rating ranges are applied on blur and an inverted range is swapped (M5)", async ({ page }) => {
   await importSampleJson(page);
-  await page.getByRole("button", { name: /^Filters/ }).click();
+  await page.getByRole("button", { name: "Add filter" }).click();
   const min = page.getByLabel("My rating minimum");
   const max = page.getByLabel("My rating maximum");
   await min.fill("2500");
@@ -128,7 +130,8 @@ test("closing the import dialog keeps progress and Cancel in the header (M1)", a
   await context.unrouteAll();
   await mockApis(context, 2500);
   await importSampleJson(page);
-  await page.getByRole("button", { name: "Import games" }).click();
+  await page.getByRole("button", { name: /^Players:/ }).click();
+  await page.getByRole("dialog", { name: "Choose players" }).getByRole("button", { name: "Import games" }).click();
   const dlg = page.getByRole("dialog");
   await dlg.getByRole("tab", { name: "Chess.com" }).click();
   await dlg.getByLabel("Username").fill("Hero");
@@ -151,7 +154,8 @@ test("closing the import dialog keeps progress and Cancel in the header (M1)", a
 
 test("the last selected player can't be unchecked (L14)", async ({ page }) => {
   await importSampleJson(page);
-  await page.getByRole("button", { name: "Import games" }).click();
+  await page.getByRole("button", { name: /^Players:/ }).click();
+  await page.getByRole("dialog", { name: "Choose players" }).getByRole("button", { name: "Import games" }).click();
   const dlg = page.getByRole("dialog");
   await dlg.getByRole("tab", { name: "Lichess" }).click();
   await dlg.getByLabel("Username").fill("Hero");

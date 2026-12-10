@@ -63,7 +63,7 @@ test("move click updates line, line panel, opening; keyboard nav; reload persist
 test("result filter adds chip, changes counts, removable", async ({ page }) => {
   await importSampleJson(page);
   await expect(totalGames(page)).toHaveText("2");
-  await page.getByRole("button", { name: /^Filters/ }).click();
+  await page.getByRole("button", { name: "Add filter" }).click();
   await page.getByRole("radiogroup", { name: "Result" }).getByRole("radio", { name: "Win" }).click();
   await page.getByRole("button", { name: "Done" }).click();
   const chips = page.getByLabel("Active filters");
@@ -92,7 +92,8 @@ test("chess.com import (mocked) shows progress and adds a player", async ({ page
 
 test("lichess import (mocked NDJSON) adds a second player", async ({ page }) => {
   await importSampleJson(page);
-  await page.getByRole("button", { name: "Import games" }).click();
+  await page.getByRole("button", { name: /^Players:/ }).click();
+  await page.getByRole("dialog", { name: "Choose players" }).getByRole("button", { name: "Import games" }).click();
   const dlg = page.getByRole("dialog");
   await dlg.getByRole("tab", { name: "Lichess" }).click();
   await dlg.getByLabel("Username").fill("Hero");
@@ -184,7 +185,7 @@ test("side switch keeps the line, flips board and player strip; White switches b
 
 test("filters sheet has no Color control", async ({ page }) => {
   await importSampleJson(page);
-  await page.getByRole("button", { name: /^Filters/ }).click();
+  await page.getByRole("button", { name: "Add filter" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("radiogroup", { name: "Result" })).toBeVisible();
   await expect(dialog.getByRole("radiogroup", { name: /colou?r/i })).toHaveCount(0);
@@ -279,11 +280,18 @@ test("moves make sounds, the mute button silences them, and loading a ?line= URL
   await page.keyboard.press("ArrowLeft");
   await expect.poll(async () => (await audio()).noise).toBe(2); // stepping back: a soft tap
 
-  // Mute: no more sound.
-  const mute = page.getByRole("button", { name: "Move sounds" });
-  await expect(mute).toHaveAttribute("aria-pressed", "true");
+  // Mute (in the Settings menu): no more sound.
+  const settings = page.getByRole("button", { name: "Settings" });
+  const mute = page.getByRole("menuitemcheckbox", { name: "Mute move sounds" });
+  const isMuted = async (v: "true" | "false") => {
+    await settings.click();
+    await expect(mute).toHaveAttribute("aria-checked", v);
+    await page.keyboard.press("Escape");
+  };
+  await isMuted("false");
+  await settings.click();
   await mute.click();
-  await expect(mute).toHaveAttribute("aria-pressed", "false");
+  await isMuted("true");
   const muted = await audio();
   await page.keyboard.press("ArrowRight");
   await page.waitForTimeout(300);
@@ -294,15 +302,16 @@ test("moves make sounds, the mute button silences them, and loading a ?line= URL
   page.on("request", (r) => {
     if (r.url().includes("/sounds/")) requested.push(new URL(r.url()).pathname);
   });
+  await settings.click();
   await mute.click();
-  await expect(mute).toHaveAttribute("aria-pressed", "true");
+  await isMuted("false");
   expect(requested.every((u) => u.startsWith("/sounds/standard/"))).toBe(true);
 
   // Muting is remembered across a reload.
+  await settings.click();
   await mute.click();
-  await expect(mute).toHaveAttribute("aria-pressed", "false");
   await page.reload();
-  await expect(page.getByRole("button", { name: "Move sounds" })).toHaveAttribute("aria-pressed", "false");
+  await isMuted("true");
 });
 
 test("line strip is a single scrolling row: long lines scroll sideways, never wrap or grow", async ({ page }) => {

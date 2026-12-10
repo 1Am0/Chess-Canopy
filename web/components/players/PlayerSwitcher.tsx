@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronsUpDown, Settings2, Users } from "lucide-react";
+import { useState } from "react";
+import { ChevronsUpDown, Plus, Settings2, Users } from "lucide-react";
 import { effectiveSelection, useExplorerStore } from "@/lib/store";
 import { sourceLabel } from "@/lib/format";
 import { PaperLabel } from "@/components/paper";
@@ -29,8 +30,14 @@ export function PlayerSwitcher() {
     setSelected(next.length === 0 || next.length === players.length ? "all" : next);
   };
 
+  const [open, setOpen] = useState(false);
+  const openUi = (ui: { importOpen: true } | { managerOpen: true }) => {
+    setOpen(false);
+    setUi(ui);
+  };
+
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           variant="chit"
@@ -50,7 +57,7 @@ export function PlayerSwitcher() {
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 p-2" aria-label="Choose players">
-        <p className="kicker mb-0 px-2 pt-1 pb-0.5">Collection</p>
+        <p className="kicker mb-0 px-2 pt-1 pb-0.5">Players</p>
         <label className="paper-row flex cursor-pointer items-baseline gap-2.5 px-2 py-2 text-sm hover:before:opacity-100 has-[:focus-visible]:before:opacity-100">
           <Checkbox className="self-center" checked={isAll ? true : "indeterminate"} onCheckedChange={() => setSelected("all")} aria-label="All players" />
           <span className="font-serif text-base font-semibold italic">All players</span>
@@ -73,9 +80,15 @@ export function PlayerSwitcher() {
           ))}
         </ul>
         <Separator variant="pencil" className="my-1" />
-        <Button variant="secondary" size="sm" className="w-full justify-start" onClick={() => setUi({ managerOpen: true })}>
-          <Settings2 /> Manage players…
-        </Button>
+        {/* games import lives with the players it adds to, instead of a separate rail button */}
+        <div className="grid gap-1">
+          <Button size="sm" className="w-full justify-start" onClick={() => openUi({ importOpen: true })}>
+            <Plus /> Import games
+          </Button>
+          <Button variant="secondary" size="sm" className="w-full justify-start" onClick={() => openUi({ managerOpen: true })}>
+            <Settings2 /> Manage players…
+          </Button>
+        </div>
       </PopoverContent>
     </Popover>
   );
