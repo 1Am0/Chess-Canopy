@@ -154,7 +154,7 @@ The owner felt the rail had too many buttons. Research checked before acting on 
 So the research agreed with the owner, with one refinement: move each command
 next to what it changes instead of hiding everything behind one menu.
 
-The rail went from nine controls to four:
+The rail went from eight buttons to four:
 
 | Was in the rail | Now |
 | --- | --- |
