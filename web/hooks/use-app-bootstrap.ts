@@ -6,7 +6,6 @@ import { onDataChanged } from "@/lib/cross-tab";
 import { getExplorer } from "@/lib/explorer-client";
 import { useExplorerStore } from "@/lib/store";
 import { refreshPlayers } from "@/hooks/use-explorer-sync";
-import { useRepertoirePage } from "@/lib/repertoire/page-store";
 
 /**
  * Bootstrap for pages other than the explorer (the Repertoire page): rehydrate the shared settings, take the side from
@@ -40,7 +39,6 @@ export function useAppBootstrap() {
     const onStorage = (e: StorageEvent) => {
       if (!useExplorerStore.getState().ready) return;
       if (e.key === null || e.key === "chess-canopy:v1") void Promise.resolve(useExplorerStore.persist.rehydrate()).catch(() => {});
-      if (e.key === null || e.key === "chess-canopy:repertoire:v1") void Promise.resolve(useRepertoirePage.persist.rehydrate()).catch(() => {});
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
@@ -52,11 +50,6 @@ export function useAppBootstrap() {
     (async () => {
       try {
         await useExplorerStore.persist.rehydrate();
-      } catch {
-        /* ignore corrupt storage */
-      }
-      try {
-        await useRepertoirePage.persist.rehydrate();
       } catch {
         /* ignore corrupt storage */
       }

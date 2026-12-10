@@ -86,7 +86,7 @@ export function Header({ showTools, page = "explorer" }: { showTools: boolean; p
               </Button>
             )}
             {/* Phones: the explorer header is full, so the Repertoire link lives in the More menu there. */}
-            {showTools && page === "explorer" && (
+            {page === "explorer" && (
               <Button asChild variant="chit" size="sm" className={`max-sm:hidden ${RAIL_BTN}`}>
                 <Link href={repertoireHref} aria-label="Repertoire">
                   <BookMarked />
@@ -94,7 +94,7 @@ export function Header({ showTools, page = "explorer" }: { showTools: boolean; p
                 </Link>
               </Button>
             )}
-            {showTools && page === "repertoire" && (
+            {page === "repertoire" && (
               <Button asChild variant="chit" size="sm" className={`max-sm:h-11 max-sm:min-w-11 max-sm:px-3 ${RAIL_BTN}`}>
                 <Link href={explorerHref} aria-label="Explorer">
                   <Compass />
@@ -102,7 +102,7 @@ export function Header({ showTools, page = "explorer" }: { showTools: boolean; p
                 </Link>
               </Button>
             )}
-            <MoreMenu repertoireHref={showTools && page === "explorer" ? repertoireHref : undefined} shortcuts={page === "explorer"} />
+            <MoreMenu repertoireHref={page === "explorer" ? repertoireHref : undefined} shortcuts={page === "explorer"} />
             <div className="flex items-center gap-1.5 max-sm:contents lg:mt-auto lg:flex-col lg:items-stretch">
               <SoundToggle className={`max-sm:hidden ${RAIL_BTN}`} label="Sound" />
               <ThemeToggle className={`max-sm:hidden ${RAIL_BTN}`} label="Dark mode" />

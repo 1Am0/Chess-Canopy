@@ -26,14 +26,6 @@ import { parsePgnText, type ParseStats } from "./importers/pgn";
 import { parseStoreJson } from "./importers/normalize";
 import { abortError, HttpError } from "./importers/common";
 import { START_FEN } from "./importers/standard";
-import { analyzeRepertoire, epdOf, summarizeGame } from "./repertoire/analyze";
-import {
-  DEFAULT_MAX_MOVE,
-  type NewRepertoireEntry,
-  type RepertoireEntry,
-  type RepertoireOptions,
-  type RepertoireReport,
-} from "./repertoire/types";
 
 /** Selections kept warm. Entries are small (references + visited nodes), see position-index.ts. */
 const LRU_SIZE = 6;
@@ -185,11 +177,6 @@ export class ExplorerService implements ExplorerAPI {
   private board = new PathBoard();
   private aborts = new Set<AbortController>();
   private maintenance: Promise<unknown> | null = null;
-  /** Bumped by every repertoire write (part of the report cache key). */
-  private repertoireVersion = 0;
-  /** The last repertoire report (see repertoireReport). */
-  /** Recent repertoire reports (both sides, a few settings), least recently used first. */
-  private reports = new Map<string, RepertoireReport>();
 
   private playerCacheMax: number;
 
@@ -210,7 +197,6 @@ export class ExplorerService implements ExplorerAPI {
     this.inflight.clear();
     this.games = null;
     this.opponentNames = null;
-    this.reports.clear();
     if (playerIds) for (const id of playerIds) this.byPlayer.delete(id);
     else this.byPlayer.clear();
   }
@@ -493,85 +479,6 @@ export class ExplorerService implements ExplorerAPI {
     const names = [...freq.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).map((e) => e.name);
     if (gen === this.gen) this.opponentNames = { key: sel.idsKey, names };
     return names;
-  }
-
-  // ---- repertoire ----
-  async repertoireReport(playerIds: string[] | "all", opts: RepertoireOptions): Promise<RepertoireReport> {
-    const ids = playerIds === "all" ? "all" : [...new Set(playerIds)].sort();
-    const side = opts.side;
-    const maxMove = Number.isFinite(opts.maxMove) ? Math.min(40, Math.max(1, Math.floor(opts.maxMove))) : DEFAULT_MAX_MOVE;
-    const periodDays = typeof opts.periodDays === "number" && Number.isFinite(opts.periodDays) && opts.periodDays > 0 ? Math.floor(opts.periodDays) : null;
-    const from = periodDays === null ? null : isoDaysAgo(periodDays);
-    const gen = this.gen;
-    const version = this.repertoireVersion;
-
-    const games = (await this.mergePlayers(ids)).filter(
-      (g) => g.color === side && classifyResult(g.result ?? "*") !== null && (from === null || g.date >= from),
-    );
-    const perTc = new Map<string, number>();
-    for (const g of games) if (g.time_control) perTc.set(g.time_control, (perTc.get(g.time_control) ?? 0) + 1);
-    const timeControls = [...perTc]
-      .map(([timeControl, n]) => ({ timeControl, games: n }))
-      .sort((a, b) => b.games - a.games || (a.timeControl < b.timeControl ? -1 : a.timeControl > b.timeControl ? 1 : 0));
-    const timeControl = opts.timeControl === "auto" ? (timeControls[0]?.timeControl ?? null) : (opts.timeControl ?? null);
-
-    const key = JSON.stringify([ids === "all" ? "all" : ids.join(","), side, timeControl, maxMove, from, version]);
-    const hit = this.reports.get(key);
-    if (hit) {
-      this.reports.delete(key);
-      this.reports.set(key, hit);
-      return hit;
-    }
-
-    const used = timeControl === null ? games : games.filter((g) => g.time_control === timeControl);
-    const locked = await dbm.listRepertoire(side);
-    const { points, deviations } = analyzeRepertoire(used, { side, maxMove, locked });
-    const report: RepertoireReport = { side, timeControl, maxMove, periodDays, games: used.length, points, deviations, timeControls };
-    // not cached when the data or the repertoire changed meanwhile
-    if (gen === this.gen && version === this.repertoireVersion) {
-      this.reports.set(key, report);
-      while (this.reports.size > 4) this.reports.delete(this.reports.keys().next().value as string);
-    }
-    return report;
-  }
-
-  async listRepertoire(side: Color): Promise<RepertoireEntry[]> {
-    return dbm.listRepertoire(side);
-  }
-
-  async saveRepertoireMove(entry: NewRepertoireEntry): Promise<RepertoireEntry> {
-    let san: string;
-    try {
-      if (epdOf(entry.fen) !== entry.epd) throw new Error("epd mismatch");
-      // A repertoire move is always your own move: the position must have your side to move.
-      if (entry.fen.split(" ")[1] !== (entry.side === "white" ? "w" : "b")) throw new Error("not your move");
-      const m = new Chess(entry.fen).move(entry.san);
-      if (m.san === "--") throw new Error("null move");
-      san = m.san;
-    } catch {
-      throw new Error("Illegal repertoire move");
-    }
-    this.repertoireChanged();
-    try {
-      return await dbm.putRepertoireEntry({ ...entry, san });
-    } finally {
-      this.repertoireChanged();
-    }
-  }
-
-  async deleteRepertoireMove(side: Color, epd: string): Promise<void> {
-    this.repertoireChanged();
-    try {
-      await dbm.deleteRepertoireEntry(side, epd);
-    } finally {
-      this.repertoireChanged();
-    }
-  }
-
-  /** A repertoire write: reports computed with the old repertoire are stale. */
-  private repertoireChanged() {
-    this.repertoireVersion++;
-    this.reports.clear();
   }
 
   // ---- import ----
@@ -916,4 +823,21 @@ function friendly(e: unknown, kind: "chess.com" | "lichess"): Error {
   }
   if (e instanceof TypeError) return new Error(`Network error while contacting ${site}. Check your connection.`);
   return e instanceof Error ? e : new Error(String(e));
+}
+
+/** The list-row fields of a game (what gamesAt returns). */
+function summarizeGame(g: Game): GameSummary {
+  return {
+    game_id: g.game_id,
+    date: g.date,
+    opponent: g.opponent,
+    my_rating: g.my_rating,
+    opponent_rating: g.opponent_rating,
+    result: g.result,
+    color: g.color,
+    url: g.url,
+    source: g.source,
+    time_control: g.time_control,
+    moves: g.moves,
+  };
 }

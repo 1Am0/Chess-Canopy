@@ -3,7 +3,6 @@
  * (chess_explorer/import_games.py parse_game, storage.py schema v1).
  */
 
-import type { NewRepertoireEntry, RepertoireEntry, RepertoireOptions, RepertoireReport } from "../repertoire/types";
 
 export type Source = "chess.com" | "lichess" | "pgn" | "json";
 
@@ -232,16 +231,4 @@ export interface ExplorerAPI {
   syncPlayer(id: string, onProgress: (p: ImportProgress) => void): Promise<ImportOutcome>;
   cancelImport(): Promise<void>;
 
-  // ---- Repertoire page (contract: lib/repertoire/types.ts) ----
-  /**
-   * Repertoire analysis of the given players' games on `opts.side`. Independent of setSelection: it neither reads nor
-   * changes the explorer's selection or filters.
-   */
-  repertoireReport(playerIds: string[] | "all", opts: RepertoireOptions): Promise<RepertoireReport>;
-  /** Saved repertoire moves of one side. */
-  listRepertoire(side: Color): Promise<RepertoireEntry[]>;
-  /** Lock in (or replace) the repertoire move of a position; returns the stored entry. */
-  saveRepertoireMove(entry: NewRepertoireEntry): Promise<RepertoireEntry>;
-  /** Remove the repertoire move of a position (no-op when there is none). */
-  deleteRepertoireMove(side: Color, epd: string): Promise<void>;
 }

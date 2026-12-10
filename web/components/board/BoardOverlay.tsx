@@ -23,6 +23,8 @@ export interface UserArrow {
 
 export interface OverlayMarks {
   targets?: { to: string; capture: boolean }[];
+  /** Hand-drawn circles (annotation), inked like the user arrows. */
+  circles?: { sq: string; ink: UserInk }[];
 }
 
 /** Fixed slot count (3 candidates + 1 hover) so the SVG node count never changes. */
@@ -211,6 +213,15 @@ export function BoardOverlay({ orientation, arrows, userArrows = [], marks }: Pr
       }),
     [marks?.targets, orientation],
   );
+  const circles = useMemo(
+    () =>
+      (marks?.circles ?? []).map((m) => ({
+        ...m,
+        c: squareCenter(m.sq, orientation),
+        ring: inkEllipsePath(`circ${m.sq}`, 90, 90, { pad: 4, turns: 1.06, wobble: 0.02 }),
+      })),
+    [marks?.circles, orientation],
+  );
 
   return (
     <>
@@ -277,6 +288,18 @@ export function BoardOverlay({ orientation, arrows, userArrows = [], marks }: Pr
         ))}
         {users.map((u) => (
           <path key={`${u.from}${u.to}`} d={u.g.d} style={{ fill: INK_VAR[u.ink], opacity: 0.86 }} />
+        ))}
+        {circles.map((m) => (
+          <path
+            key={`c${m.sq}`}
+            d={m.ring}
+            transform={`translate(${m.c.x - 45} ${m.c.y - 45})`}
+            fill="none"
+            strokeWidth={7.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{ stroke: INK_VAR[m.ink], opacity: 0.86 }}
+          />
         ))}
       </svg>
     </>
