@@ -35,7 +35,7 @@ test("PGN import keeps every variation, and drill grades your moves", async ({ p
   await page.locator("#rep-pgn").fill('[Event "Caro"]\n[Orientation "black"]\n\n1. e4 c6 2. d4 d5 3. e5 (3. Nc3 dxe4) 3... Bf5 *');
   await page.getByRole("button", { name: "Read PGN" }).click();
   await expect(page.getByText("2 lines")).toBeVisible();
-  await page.getByRole("button", { name: "Import", exact: true }).last().click();
+  await page.getByRole("button", { name: "Import 1 chapter" }).click();
   // the study's orientation put it on Black
   await expect(page.getByRole("radio", { name: "Repertoire as Black" })).toHaveAttribute("data-state", "on");
   await expect(page.getByTestId("move-tree").getByRole("button", { name: /Nc3/ })).toBeVisible();
@@ -63,4 +63,63 @@ test("a Lichess study link is validated before fetching", async ({ page }) => {
   await page.getByLabel("Study or chapter link").fill("https://example.com/not-a-study");
   await page.getByRole("button", { name: "Load study" }).click();
   await expect(page.getByRole("alert")).toContainText("Lichess study link");
+});
+
+test("connect Lichess, filter and pick several studies, choose chapters, import", async ({ page }) => {
+  const pgn = (name: string, moves: string) => `[Event "${name}"]\n[ChapterName "${name}"]\n[Orientation "white"]\n\n${moves} *\n\n`;
+  let auth = "";
+  await page.route("https://lichess.org/oauth?**", (route) => {
+    const u = new URL(route.request().url());
+    expect(u.searchParams.get("scope")).toBe("study:read");
+    expect(u.searchParams.get("code_challenge_method")).toBe("S256");
+    const back = `${u.searchParams.get("redirect_uri")}?code=abc&state=${u.searchParams.get("state")}`;
+    return route.fulfill({ status: 302, headers: { location: back } });
+  });
+  await page.route("https://lichess.org/api/token", (route) => route.fulfill({ json: { token_type: "Bearer", access_token: "lio_test", expires_in: 3600 } }));
+  await page.route("https://lichess.org/api/account", (route) => route.fulfill({ json: { id: "tester", username: "Tester" } }));
+  await page.route("https://lichess.org/api/study/by/**", (route) =>
+    route.fulfill({
+      body: [
+        { id: "s1", name: "Sicilian Alapin", updatedAt: Date.now(), topics: ["Sicilian"] },
+        { id: "s2", name: "Caro-Kann Advance", updatedAt: Date.now() - 86_400_000 * 3, topics: ["Caro"] },
+        { id: "s3", name: "Endgames", updatedAt: 1, topics: [] },
+      ].map((r) => JSON.stringify(r)).join("\n"),
+    }),
+  );
+  await page.route("https://lichess.org/api/study/member**", (route) => route.fulfill({ body: JSON.stringify({ id: "s4", name: "Club prep", updatedAt: 5, topics: [] }) }));
+  await page.route("https://lichess.org/api/study/*.pgn**", (route) => {
+    auth = route.request().headers()["authorization"] ?? "";
+    const id = new URL(route.request().url()).pathname.split("/").pop();
+    const body = id === "s1.pgn" ? pgn("Alapin main", "1. e4 c5 2. c3 d5") + pgn("Alapin Nf6", "1. e4 c5 2. c3 Nf6") : pgn("Advance", "1. e4 c6 2. d4 d5 3. e5");
+    return route.fulfill({ body });
+  });
+
+  await page.goto("/repertoire");
+  await page.getByRole("button", { name: "Import" }).first().click();
+  await page.getByRole("tab", { name: "My studies" }).click();
+  await page.getByRole("button", { name: "Connect Lichess" }).click();
+
+  // back from Lichess: the dialog reopens on the studies list
+  await expect(page.getByText("Connected as")).toContainText("Tester");
+  await expect(page).not.toHaveURL(/code=/);
+  const list = page.getByRole("list", { name: "Your studies" });
+  await expect(list.getByRole("listitem")).toHaveCount(4);
+  await page.getByRole("button", { name: "Shared with me" }).click();
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  await page.getByLabel("Filter studies").fill("caro");
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("checkbox", { name: "Caro-Kann Advance" }).click();
+  await page.getByLabel("Filter studies").fill("");
+  await page.getByRole("button", { name: "Sicilian" }).click();
+  await page.getByRole("checkbox", { name: "Sicilian Alapin" }).click();
+  await page.getByRole("button", { name: "Load 2 studies" }).click();
+
+  expect(auth).toBe("Bearer lio_test");
+  await expect(page.getByText("3 of 3 chapters selected")).toBeVisible();
+  await page.getByRole("checkbox", { name: "Alapin Nf6" }).click();
+  await page.getByRole("button", { name: "Import 2 chapters" }).click();
+  await expect(page.getByRole("button", { name: /^Alapin main/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Advance/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Alapin Nf6/ })).toHaveCount(0);
 });

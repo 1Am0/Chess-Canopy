@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { MoveTree } from "@/components/repertoire/MoveTree";
-import { RepImportDialog } from "@/components/repertoire/RepImportDialog";
+import { getAuth } from "@/lib/repertoire/lichess-auth";
 import { DrillPanel } from "@/components/repertoire/DrillPanel";
 
 const SIDES: { id: Color; label: string; glyph: string }[] = [
@@ -296,7 +296,7 @@ function BuildPanel() {
   const cards = useRepertoire((s) => s.cards);
   const startDrill = useRepertoire((s) => s.startDrill);
   const [adding, setAdding] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
+  const setImport = useRepertoire((s) => s.setImport);
   const totalDue = chapters.reduce((a, c) => a + dueCount(c, cards), 0);
   const totalMoves = chapters.reduce((a, c) => a + countMoves(c, c.side), 0);
 
@@ -307,7 +307,7 @@ function BuildPanel() {
           {chapters.length} {chapters.length === 1 ? "chapter" : "chapters"} as {side}
         </Kicker>
         <div className="flex gap-1.5">
-          <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}>
+          <Button size="sm" variant="outline" onClick={() => setImport(getAuth() ? "studies" : "link")}>
             <Upload />
             Import
           </Button>
@@ -332,7 +332,7 @@ function BuildPanel() {
                 <Plus />
                 New chapter
               </Button>
-              <Button variant="outline" onClick={() => setImportOpen(true)}>
+              <Button variant="outline" onClick={() => setImport(getAuth() ? "studies" : "link")}>
                 <Upload />
                 Import
               </Button>
@@ -347,7 +347,6 @@ function BuildPanel() {
         </ul>
       )}
       {ch && <div className="border-t border-rule pt-3"><ChapterView ch={ch} /></div>}
-      <RepImportDialog open={importOpen} onOpenChange={setImportOpen} />
     </>
   );
 }

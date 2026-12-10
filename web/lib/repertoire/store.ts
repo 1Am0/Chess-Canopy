@@ -21,6 +21,7 @@ import {
 import { ROOT, type Card, type Chapter, type Shape } from "./types";
 
 export type Mode = "build" | "drill";
+export type ImportTab = "studies" | "link" | "pgn";
 
 export interface DrillState {
   /** Chapters in this session (one, or every chapter of the side). */
@@ -52,17 +53,20 @@ export interface RepertoireState {
   trail: Record<string, string>;
   evalOn: boolean;
   drill: DrillState | null;
+  /** The import dialog: closed, or open on a tab. */
+  importTab: ImportTab | null;
 
   load: () => Promise<void>;
   setSide: (side: Color) => void;
   setMode: (mode: Mode) => void;
   setEvalOn: (on: boolean) => void;
+  setImport: (tab: ImportTab | null) => void;
   selectChapter: (id: string | null) => void;
   addChapter: (name: string) => Chapter;
   renameChapter: (id: string, name: string) => void;
   deleteChapter: (id: string) => Promise<void>;
   moveChapter: (id: string, dir: -1 | 1) => void;
-  importGames: (games: ParsedGame[], opts: { side: Color | "auto"; into: "new" | string; source?: string }) => number;
+  importGames: (games: ParsedGame[], opts: { side: Color | "auto"; into: "new" | string; source?: string; sources?: (string | undefined)[] }) => number;
 
   go: (nodeId: string) => void;
   play: (san: string) => boolean;
@@ -158,6 +162,7 @@ export const useRepertoire = create<RepertoireState>()((set, get) => {
     trail: {},
     evalOn: false,
     drill: null,
+    importTab: null,
 
     load: async () => {
       try {
@@ -178,6 +183,7 @@ export const useRepertoire = create<RepertoireState>()((set, get) => {
     },
     setMode: (mode) => set({ mode, drill: mode === "build" ? null : get().drill }),
     setEvalOn: (evalOn) => set({ evalOn }),
+    setImport: (importTab) => set({ importTab }),
     selectChapter: (id) => set({ chapterId: id, nodeId: ROOT, trail: {} }),
 
     addChapter: (name) => {
@@ -215,7 +221,7 @@ export const useRepertoire = create<RepertoireState>()((set, get) => {
       dbm.putChapters(changed).catch(() => {});
     },
 
-    importGames: (games, { side, into, source }) => {
+    importGames: (games, { side, into, source, sources }) => {
       if (!games.length) return 0;
       if (into !== "new") {
         let ch = get().chapters.find((c) => c.id === into);
@@ -225,7 +231,7 @@ export const useRepertoire = create<RepertoireState>()((set, get) => {
         return games.length;
       }
       let order = Math.max(-1, ...get().chapters.map((c) => c.order)) + 1;
-      const made = games.map((g, i) => chapterFromGame(g, side === "auto" ? (gameSide(g) ?? get().side) : side, gameName(g, `Imported chapter ${i + 1}`), order++, source));
+      const made = games.map((g, i) => chapterFromGame(g, side === "auto" ? (gameSide(g) ?? get().side) : side, gameName(g, `Imported chapter ${i + 1}`), order++, sources?.[i] ?? source));
       const firstHere = made.find((c) => c.side === get().side) ?? made[0];
       set((s) => ({ chapters: [...s.chapters, ...made], side: firstHere.side, chapterId: firstHere.id, nodeId: ROOT, trail: {}, mode: "build", drill: null }));
       dbm.putChapters(made).catch((e) => toast.error(`Could not save: ${e instanceof Error ? e.message : String(e)}`));

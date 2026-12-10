@@ -12,6 +12,9 @@ import { PlayerManager } from "@/components/players/PlayerManager";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { RepBoardColumn } from "@/components/repertoire/RepBoardColumn";
 import { RepPanel } from "@/components/repertoire/RepPanel";
+import { RepImportDialog } from "@/components/repertoire/RepImportDialog";
+import { finishLogin } from "@/lib/repertoire/lichess-auth";
+import { toast } from "sonner";
 
 /** The Repertoire page: your hand-built openings, in the explorer's frame (desk, rail, board column and sheet). */
 export function RepertoireShell() {
@@ -24,6 +27,16 @@ export function RepertoireShell() {
   useEffect(() => {
     if (!useRepertoire.getState().loaded) void load();
   }, [load]);
+
+  // Back from Lichess's approval page: finish connecting and reopen the study picker.
+  useEffect(() => {
+    void finishLogin().then((r) => {
+      if (!r) return;
+      if (r.ok) toast.success(`Connected to Lichess as ${r.username}.`);
+      else toast.error(r.error);
+      useRepertoire.getState().setImport("studies");
+    });
+  }, []);
 
   return (
     <TooltipProvider>
@@ -46,6 +59,7 @@ export function RepertoireShell() {
               </main>
             )}
           </div>
+          <RepImportDialog />
           <ImportDialog />
           <PlayerManager />
         </div>
