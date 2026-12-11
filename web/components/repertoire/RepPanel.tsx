@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Check, Download, Dumbbell, MoreHorizontal, Pencil, Plus, Star, Trash2, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChartNoAxesColumn, Check, Download, Dumbbell, MoreHorizontal, Pencil, Plus, Star, Trash2, Upload, X } from "lucide-react";
 import type { Color } from "@/lib/engine/types";
 import { cardIds, dueCount, dueIn } from "@/lib/repertoire/drill";
 import { chapterToPgn } from "@/lib/repertoire/pgn";
@@ -22,6 +22,9 @@ import { cn } from "@/lib/utils";
 import { MoveMenu } from "@/components/repertoire/MoveMenu";
 import { MoveTree } from "@/components/repertoire/MoveTree";
 import { DrillPanel } from "@/components/repertoire/DrillPanel";
+import { GamesView } from "@/components/repertoire/GamesView";
+import { GamesReportProvider, useGamesReport } from "@/components/repertoire/games-report";
+import { ScoreChip } from "@/components/explorer/MoveRow";
 
 const SIDES: { id: Color; label: string; glyph: string }[] = [
   { id: "white", label: "White", glyph: "♔" },
@@ -83,9 +86,11 @@ const NEW = "__new";
 const IMPORT = "__import";
 
 type Edit = null | "new" | "rename" | "deleteAll";
+/** The working area: the chapter's move tree, or the side's chapters against your games. */
+type View = "tree" | "games";
 
 /** One line: the chapter picker and a few icon buttons. Naming and deleting replace that line while they happen. */
-function Toolbar({ edit, setEdit }: { edit: Edit; setEdit: (e: Edit) => void }) {
+function Toolbar({ edit, setEdit, view, setView }: { edit: Edit; setEdit: (e: Edit) => void; view: View; setView: (v: View) => void }) {
   const chapters = useSideChapters();
   const ch = useCurrentChapter();
   const side = useRepertoire((s) => s.side);
@@ -192,6 +197,11 @@ function Toolbar({ edit, setEdit }: { edit: Edit; setEdit: (e: Edit) => void }) 
           </SelectItem>
         </SelectContent>
       </Select>
+      <IconTip label={view === "games" ? "Back to the moves" : `Compare your ${side} chapters with your games`}>
+        <Button size="icon" variant={view === "games" ? "secondary" : "ghost"} className="size-9" aria-pressed={view === "games"} aria-label="Your games" onClick={() => setView(view === "games" ? "tree" : "games")}>
+          <ChartNoAxesColumn />
+        </Button>
+      </IconTip>
       <IconTip label={`Drill all ${side} chapters: ${totalMoves} ${totalMoves === 1 ? "move" : "moves"}, ${totalDue} due`}>
         <Button size="sm" className="h-9 px-3" disabled={!totalMoves} onClick={() => startDrill("side")} aria-label={`Drill${totalDue ? `, ${totalDue} due` : ""}`}>
           Drill
@@ -254,6 +264,7 @@ function Notes({ ch }: { ch: Chapter }) {
   const promote = useRepertoire((s) => s.promote);
   const deleteFrom = useRepertoire((s) => s.deleteFrom);
   const setComment = useRepertoire((s) => s.setComment);
+  const games = useGamesReport();
   const node = ch.nodes[nodeId];
   const [text, setText] = useState(node?.comment ?? "");
   useEffect(() => setText(ch.nodes[nodeId]?.comment ?? ""), [nodeId, ch.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -265,6 +276,8 @@ function Notes({ ch }: { ch: Chapter }) {
   const { n, white } = isRoot ? { n: 0, white: true } : moveNumber(node);
   const save = () => setComment(nodeId, text);
   const glyphs = MOVE_NAGS.filter((g) => node.nags?.includes(g.nag)).map((g) => g.glyph).join(" ");
+  const key = games.status === "ready" ? games.report.keyOf.get(ch.id)?.get(nodeId) : undefined;
+  const here = key ? games.status === "ready" && games.report.byKey.get(key) : undefined;
 
   return (
     <section aria-label="Selected move" className="-mx-3 -mb-3 -mt-2 shrink-0 space-y-2 border-t border-rule px-3 pt-2.5 pb-3">
@@ -277,6 +290,12 @@ function Notes({ ch }: { ch: Chapter }) {
               <span className="text-muted-foreground">{white ? `${n}.` : `${n}…`}</span>
               <b>{node.san}</b>
             </>
+          )}
+          {here && here.games > 0 && (
+            <span className="ml-2 inline-flex items-center gap-1.5 align-middle font-sans text-xs text-muted-foreground" title="Your games that reached this position while following your prep, and your score from there">
+              {here.games} {here.games === 1 ? "game" : "games"}
+              <ScoreChip sc={here.points / here.games} total={here.games} />
+            </span>
           )}
         </p>
         {!isRoot && (
@@ -341,18 +360,23 @@ function BuildPanel() {
   const go = useRepertoire((s) => s.go);
   const setImport = useRepertoire((s) => s.setImport);
   const [edit, setEdit] = useState<Edit>(null);
+  const view = useRepertoire((s) => s.view);
+  const setView = useRepertoire((s) => s.setView);
   const empty = ch ? ch.nodes[ROOT].children.length === 0 : true;
+  const games = view === "games" && chapters.length > 0;
 
   return (
     <>
       {/* with no chapters the empty state below carries the same two actions, so the toolbar would only repeat them */}
       {(chapters.length > 0 || edit) && (
         <div className="shrink-0 pt-1">
-          <Toolbar edit={edit} setEdit={setEdit} />
+          <Toolbar edit={edit} setEdit={setEdit} view={view} setView={setView} />
         </div>
       )}
       <div className={cn("-mx-3 min-h-40 flex-1 overflow-y-auto px-3 py-2 max-lg:max-h-[50dvh]", (chapters.length > 0 || edit) && "border-t border-rule", !ch && "-mb-3")}>
-        {chapters.length === 0 && edit !== "new" ? (
+        {games ? (
+          <GamesView />
+        ) : chapters.length === 0 && edit !== "new" ? (
           <EmptySpecimen
             title={`No ${side} openings yet`}
             hint="Add a chapter and play your moves on the board, or import Lichess studies or a PGN with all their variations."
@@ -377,7 +401,7 @@ function BuildPanel() {
           </MoveMenu>
         ) : null}
       </div>
-      {ch && <Notes ch={ch} />}
+      {ch && !games && <Notes ch={ch} />}
     </>
   );
 }
@@ -385,12 +409,21 @@ function BuildPanel() {
 /** The explorer's sheet, line for line: the side tabs inside it, the working area under them. */
 export function RepPanel() {
   const mode = useRepertoire((s) => s.mode);
+  const side = useRepertoire((s) => s.side);
   return (
     <div className="relative isolate z-10 flex min-w-0 flex-1 flex-col lg:h-full lg:min-h-0">
       <UnderSheet seed={7} dx={7} dy={8} rotate={-1} />
       <PaperSheet as="section" className="flex min-w-0 flex-1 flex-col gap-2 p-3 pt-4 lg:h-full lg:min-h-0" aria-label={mode === "drill" ? "Drill" : "Repertoire"}>
         <SideTabs />
-        {mode === "drill" ? <div className="flex min-h-0 flex-1 flex-col gap-3 pt-1"><DrillPanel /></div> : <BuildPanel />}
+        {mode === "drill" ? (
+          <div className="flex min-h-0 flex-1 flex-col gap-3 pt-1">
+            <DrillPanel />
+          </div>
+        ) : (
+          <GamesReportProvider side={side}>
+            <BuildPanel />
+          </GamesReportProvider>
+        )}
       </PaperSheet>
     </div>
   );

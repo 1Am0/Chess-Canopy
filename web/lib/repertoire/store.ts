@@ -61,6 +61,9 @@ export interface RepertoireState {
   drill: DrillState | null;
   /** The import dialog: closed, or open on a tab. */
   importTab: ImportTab | null;
+  /** The working area while building: the chapter's move tree, or the side's chapters against your games. */
+  view: "tree" | "games";
+  setView: (view: "tree" | "games") => void;
 
   load: () => Promise<void>;
   setSide: (side: Color) => void;
@@ -228,6 +231,8 @@ export const useRepertoire = create<RepertoireState>()((set, get) => {
     trail: {},
     drill: null,
     importTab: null,
+    view: "tree",
+    setView: (view) => set({ view }),
 
     load: () => (loading ??= loadOnce().finally(() => (loading = null))),
     setSide: (side) => {

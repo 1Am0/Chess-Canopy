@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { importSampleJson } from "./helpers";
 
 const sq = (page: Page, s: string) => page.locator(`[data-square="${s}"]`).first();
 async function move(page: Page, from: string, to: string) {
@@ -317,4 +318,28 @@ test("moves make sounds on the Repertoire page too", async ({ page }) => {
   const after = await taps();
   await page.getByRole("button", { name: "Previous move" }).click();
   await expect.poll(taps).toBeGreaterThan(after);
+});
+
+test("your games against the repertoire: gaps, your deviations, and + adds the move", async ({ page }) => {
+  await importSampleJson(page); // White: 1.e4 e5 2.Nf3 Nc6 (won) and 1.d4 (lost); Black: 1.Nf3
+  await page.goto("/repertoire");
+  await page.getByRole("button", { name: "New chapter" }).first().click();
+  await page.getByLabel("New chapter name").fill("Open games");
+  await page.keyboard.press("Enter");
+  for (const [a, b] of [["e2", "e4"], ["e7", "e5"], ["g1", "f3"], ["d7", "d6"]]) await move(page, a, b);
+
+  await page.getByRole("button", { name: "Your games" }).click();
+  const view = page.getByTestId("games-view");
+  await expect(view).toContainText("1 of your 2 White games used this repertoire");
+  const gaps = view.locator('[data-section="they-left"]');
+  await expect(gaps).toContainText("They played 2…Nc6");
+  await expect(gaps).toContainText("After 1. e4 e5 2. Nf3");
+  await expect(view.locator('[data-section="you-left"]')).toContainText("You played 1.d4, prep is 1.e4");
+
+  // + adds 2...Nc6 to the chapter and shows it in the tree, where the board waits for your reply
+  await gaps.getByRole("button", { name: /Add 2…Nc6/ }).click();
+  await expect(page.getByTestId("move-tree").getByRole("button", { name: /Nc6/ })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("region", { name: "Selected move" })).toContainText("1 game");
+  await page.getByRole("button", { name: "Your games" }).click();
+  await expect(view.locator('[data-section="they-left"]')).toHaveCount(0);
 });
