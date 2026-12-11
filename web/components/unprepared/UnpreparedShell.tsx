@@ -13,6 +13,8 @@ import type { Color } from "@/lib/engine/types";
 import { familiesOf, nextGap, type FacedMap, type Gap, type Theory } from "@/lib/repertoire/gaps";
 import { clone, keyOf } from "@/lib/repertoire/vs-games";
 import { compact, masterScore, useMasters, type Masters } from "@/lib/masters";
+import { useMoveEvals } from "@/lib/move-evals";
+import { formatEval } from "@/lib/cloud-eval";
 import { Header, usePageHref } from "@/components/layout/Header";
 import { BOARD_COLUMN, LoadingShell } from "@/components/layout/AppShell";
 import { ImportProvider } from "@/components/players/ImportProvider";
@@ -148,6 +150,7 @@ export function UnpreparedShell() {
   const masters = useMasters(gap ? pos.fen : null);
   const mData = masters.status === "ready" ? masters.data : null;
   const suggestions = useMemo(() => (gap ? suggestionsAt(gap, theory, faced, mData) : []), [gap, theory, faced, mData]);
+  const evals = useMoveEvals(gap ? pos.fen : null, useMemo(() => suggestions.map((s) => s.san), [suggestions]));
 
   const hints = useMemo(() => {
     const c = new Chess(pos.fen);
@@ -240,6 +243,14 @@ export function UnpreparedShell() {
                 </span>
               </>
             )}
+            {evals?.position && (
+              <>
+                {(gap.lines > 0 || gap.games > 0 || (mData?.games ?? 0) > 0) && " · "}
+                <span className="whitespace-nowrap" data-testid="eval-gap" title="Engine evaluation of the position (Lichess cloud), from White's side">
+                  eval <b className="font-mono text-foreground">{formatEval(evals.position)}</b>
+                </span>
+              </>
+            )}
           </p>
         </div>
 
@@ -251,6 +262,7 @@ export function UnpreparedShell() {
               <h3 className="kicker mr-auto mb-0">Main moves here</h3>
               {hasPlayers && <span className="w-20 text-right text-[11px] text-muted-foreground">Your games</span>}
               <span className="w-20 text-right text-[11px] text-muted-foreground">{mData ? "Masters" : "Named lines"}</span>
+              <span className="w-11 text-right text-[11px] text-muted-foreground">Eval</span>
             </div>
             <ul className="flex flex-col">
               {suggestions.map((s) => (
@@ -297,6 +309,12 @@ export function UnpreparedShell() {
                       ) : (
                         "–"
                       )}
+                    </span>
+                    <span className="w-11 shrink-0 text-right font-mono text-xs text-foreground tabular-nums" title="Engine evaluation after this move (Lichess cloud), from White's side">
+                      {(() => {
+                        const e = evals?.moves.get(s.san);
+                        return e ? formatEval(e) : e === null ? "–" : "…";
+                      })()}
                     </span>
                   </button>
                 </li>

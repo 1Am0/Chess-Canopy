@@ -18,6 +18,13 @@ test.beforeEach(async ({ context }) => {
       },
     }),
   );
+  // cloud evaluations: the same answer for every position
+  await context.route("https://lichess.org/api/cloud-eval**", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { depth: 40, pvs: [{ moves: "g1f3 b8c6", cp: 30 }, { moves: "b1c3 b8c6", cp: 10 }] },
+    }),
+  );
 });
 
 const sq = (page: Page, s: string) => page.locator(`[data-square="${s}"]`).first();
@@ -360,6 +367,7 @@ test("your games against the repertoire: your deviations, and + adds the move", 
   await expect(page.getByRole("region", { name: "Selected move" })).toContainText("1 game");
   await expect(page.getByTestId("masters-here")).toContainText("masters 10k");
   await expect(page.getByTestId("masters-here")).toContainText("60%");
+  await expect(page.getByTestId("eval-here")).toContainText("+0.3");
   await page.getByRole("button", { name: "Your games" }).click();
   await expect(view.locator('[data-section="you-left"]')).toHaveCount(0);
 });
@@ -379,6 +387,8 @@ test("Unprepared lines goes through whole openings one position at a time", asyn
   // master games for the position, and per move
   await expect(panel.getByTestId("masters-gap")).toContainText("masters 10k games");
   await expect(panel.getByRole("list")).toContainText("6k");
+  await expect(panel.getByTestId("eval-gap")).toContainText("eval +0.3");
+  await expect(panel.getByRole("list").getByRole("button").first()).toContainText("+0.3"); // Nf3, from the multi-PV answer
 
   // answer with the main move: it is saved to "vs <opening>" and the next position stays in that opening, deeper
   const before = (await panel.locator("h2").textContent())!;

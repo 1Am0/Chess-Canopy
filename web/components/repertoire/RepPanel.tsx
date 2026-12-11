@@ -29,6 +29,8 @@ import { ScoreChip } from "@/components/explorer/MoveRow";
 import { usePageHref } from "@/components/layout/Header";
 import { familiesOf } from "@/lib/repertoire/gaps";
 import { compact, masterScore, useMasters } from "@/lib/masters";
+import { usePositionEval } from "@/lib/move-evals";
+import { formatEval } from "@/lib/cloud-eval";
 import { isSkipped, useGaps, useSkips } from "@/components/unprepared/use-gaps";
 
 /** Link to the Unprepared lines page, with how many openings still have common replies you have no answer for. */
@@ -299,6 +301,7 @@ function Notes({ ch }: { ch: Chapter }) {
   useEffect(() => setText(ch.nodes[nodeId]?.comment ?? ""), [nodeId, ch.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const parents = useMemo(() => parentMap(ch), [ch]);
   const masters = useMasters(node && nodeId !== ROOT ? node.fen : null);
+  const evalHere = usePositionEval(node && nodeId !== ROOT ? node.fen : null);
   if (!node) return null;
   const isRoot = nodeId === ROOT;
   const parent = parents.get(nodeId);
@@ -335,6 +338,11 @@ function Notes({ ch }: { ch: Chapter }) {
             >
               masters {compact(masters.data.games)}
               <ScoreChip sc={masterScore(masters.data, ch.side)} total={masters.data.games} />
+            </span>
+          )}
+          {evalHere && (
+            <span className="ml-2 align-middle font-sans text-xs whitespace-nowrap text-muted-foreground" title="Engine evaluation after this move (Lichess cloud), from White's side" data-testid="eval-here">
+              eval <b className="font-mono text-foreground">{formatEval(evalHere)}</b>
             </span>
           )}
         </p>
