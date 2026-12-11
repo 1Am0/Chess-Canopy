@@ -12,6 +12,7 @@ import { FastBoard } from "@/lib/engine/legal";
 import type { Color } from "@/lib/engine/types";
 import { familiesOf, nextGap, type FacedMap, type Gap, type Theory } from "@/lib/repertoire/gaps";
 import { clone, keyOf } from "@/lib/repertoire/vs-games";
+import { compact, masterScore, useMasters, type Masters } from "@/lib/masters";
 import { Header, usePageHref } from "@/components/layout/Header";
 import { BOARD_COLUMN, LoadingShell } from "@/components/layout/AppShell";
 import { ImportProvider } from "@/components/players/ImportProvider";
@@ -48,10 +49,17 @@ interface Suggestion {
   name: string | null;
   games: number;
   points: number;
+  /** master games with this move, and your score in them (0 games: not asked or not played) */
+  mGames: number;
+  mScore: number;
 }
 
-/** Your candidate moves at the gap: the database's (by named lines) and the ones you played in your games. */
-function suggestionsAt(g: Gap, theory: Theory | null, faced: FacedMap): Suggestion[] {
+/**
+ * Your candidate moves at the gap: the opening database's (by named lines), the masters' (by games, when the explorer
+ * answered) and the ones you played in your games. Ordered by master games when there are any, else by your games
+ * and named lines.
+ */
+function suggestionsAt(g: Gap, theory: Theory | null, faced: FacedMap, masters: Masters | null): Suggestion[] {
   const fb = new FastBoard();
   for (const s of g.sans) fb.playSan(s);
   const t = theory?.get(g.key);
@@ -61,10 +69,23 @@ function suggestionsAt(g: Gap, theory: Theory | null, faced: FacedMap): Suggesti
     const next = clone(fb);
     next.playSan(m.san);
     const name = theory?.get(keyOf(next))?.name ?? null;
-    out.set(sk, { san: m.san, lines: m.lines, name, games: mine?.get(sk)?.games ?? 0, points: mine?.get(sk)?.points ?? 0 });
+    out.set(sk, { san: m.san, lines: m.lines, name, games: mine?.get(sk)?.games ?? 0, points: mine?.get(sk)?.points ?? 0, mGames: 0, mScore: 0 });
   }
-  for (const [sk, f] of mine ?? []) if (!out.has(sk)) out.set(sk, { san: f.san, lines: 0, name: null, games: f.games, points: f.points });
-  return [...out.values()].sort((a, b) => b.games * 20 + b.lines - (a.games * 20 + a.lines)).slice(0, 6);
+  for (const [sk, f] of mine ?? []) if (!out.has(sk)) out.set(sk, { san: f.san, lines: 0, name: null, games: f.games, points: f.points, mGames: 0, mScore: 0 });
+  for (const [sk, m] of masters?.moves ?? []) {
+    let s = out.get(sk);
+    if (!s) {
+      if (m.games < masters!.games * 0.01) continue; // a rare master move is no main move
+      const next = clone(fb);
+      if (next.playSan(m.san) === "illegal") continue;
+      s = { san: m.san, lines: 0, name: theory?.get(keyOf(next))?.name ?? null, games: 0, points: 0, mGames: 0, mScore: 0 };
+      out.set(sk, s);
+    }
+    s.mGames = m.games;
+    s.mScore = masterScore(m, g.side);
+  }
+  const weight = (s: Suggestion) => s.games * 20 + s.lines;
+  return [...out.values()].sort((a, b) => b.mGames - a.mGames || weight(b) - weight(a)).slice(0, 6);
 }
 
 function SideSwitch({ side, setSide }: { side: Color; setSide: (c: Color) => void }) {
@@ -113,7 +134,6 @@ export function UnpreparedShell() {
   const gaps = useMemo(() => (all ? all.filter((g) => !isSkipped(g, skips)) : null), [all, skips]);
   const gap = useMemo(() => (gaps ? nextGap(gaps, focus) : null), [gaps, focus]);
   const families = useMemo(() => (gaps ? familiesOf(gaps) : []), [gaps]);
-  const suggestions = useMemo(() => (gap ? suggestionsAt(gap, theory, faced) : []), [gap, theory, faced]);
   const leftInFamily = gap ? (families.find((f) => f.family === gap.family)?.gaps ?? 1) - 1 : 0;
 
   const pos = useMemo(() => {
@@ -125,11 +145,14 @@ export function UnpreparedShell() {
     }
     return { fen: c.fen(), last, label: `Chess board. ${describePosition(gap?.sans ?? [], c.turn())}` };
   }, [gap]);
+  const masters = useMasters(gap ? pos.fen : null);
+  const mData = masters.status === "ready" ? masters.data : null;
+  const suggestions = useMemo(() => (gap ? suggestionsAt(gap, theory, faced, mData) : []), [gap, theory, faced, mData]);
 
   const hints = useMemo(() => {
     const c = new Chess(pos.fen);
     return suggestions
-      .filter((s) => s.lines > 0)
+      .filter((s) => s.lines > 0 || s.mGames > 0)
       .slice(0, 3)
       .map((s, i) => {
         try {
@@ -209,6 +232,14 @@ export function UnpreparedShell() {
                 you faced it in {gap.games} {gap.games === 1 ? "game" : "games"} <ScoreChip sc={gap.points / gap.games} total={gap.games} />
               </span>
             )}
+            {mData && mData.games > 0 && (
+              <>
+                {(gap.lines > 0 || gap.games > 0) && " · "}
+                <span className="inline-flex items-center gap-1.5" data-testid="masters-gap" title={`Master games (2200+, over the board) that reached this position, and ${ownSide}'s score`}>
+                  masters {compact(mData.games)} {mData.games === 1 ? "game" : "games"} <ScoreChip sc={masterScore(mData, side)} total={mData.games} />
+                </span>
+              </>
+            )}
           </p>
         </div>
 
@@ -216,7 +247,11 @@ export function UnpreparedShell() {
 
         {suggestions.length > 0 && (
           <div className="space-y-1.5">
-            <h3 className="kicker mb-0">Main moves here</h3>
+            <div className="flex items-baseline gap-2">
+              <h3 className="kicker mr-auto mb-0">Main moves here</h3>
+              {hasPlayers && <span className="w-20 text-right text-[11px] text-muted-foreground">Your games</span>}
+              <span className="w-20 text-right text-[11px] text-muted-foreground">{mData ? "Masters" : "Named lines"}</span>
+            </div>
             <ul className="flex flex-col">
               {suggestions.map((s) => (
                 <li key={s.san}>
@@ -232,16 +267,37 @@ export function UnpreparedShell() {
                     <span className="min-w-0 flex-1 truncate font-serif text-[13px] text-muted-foreground italic">
                       {s.name && s.name !== gap.name && s.name !== gap.family ? s.name.replace(`${gap.family}: `, "") : ""}
                     </span>
-                    {s.games > 0 && (
-                      <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
-                        you: {s.games} {s.games === 1 ? "game" : "games"}
-                      </span>
+                    {hasPlayers && (
+                    <span className="inline-flex w-20 shrink-0 items-center justify-end gap-1.5 font-mono text-xs text-muted-foreground tabular-nums">
+                      {s.games > 0 ? (
+                        <>
+                          {s.games}
+                          <ScoreChip sc={s.points / s.games} total={s.games} />
+                        </>
+                      ) : (
+                        "–"
+                      )}
+                    </span>
                     )}
-                    {s.lines > 0 && (
-                      <span className="w-[4.5rem] shrink-0 text-right font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-                        {s.lines} {s.lines === 1 ? "line" : "lines"}
-                      </span>
-                    )}
+                    <span
+                      className="inline-flex w-20 shrink-0 items-center justify-end gap-1.5 font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+                      title={s.lines ? `${s.lines} named ${s.lines === 1 ? "line" : "lines"} in the opening database` : undefined}
+                    >
+                      {mData ? (
+                        s.mGames > 0 ? (
+                          <>
+                            {compact(s.mGames)}
+                            <ScoreChip sc={s.mScore} total={s.mGames} />
+                          </>
+                        ) : (
+                          "–"
+                        )
+                      ) : s.lines > 0 ? (
+                        s.lines
+                      ) : (
+                        "–"
+                      )}
+                    </span>
                   </button>
                 </li>
               ))}

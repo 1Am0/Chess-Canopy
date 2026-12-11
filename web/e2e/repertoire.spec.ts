@@ -1,6 +1,25 @@
 import { expect, test, type Page } from "@playwright/test";
 import { importSampleJson } from "./helpers";
 
+// master games: a fixed answer for every position (the real explorer is not asked from tests)
+test.beforeEach(async ({ context }) => {
+  await context.route("https://explorer.lichess.org/masters**", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: {
+        white: 4000,
+        draws: 4000,
+        black: 2000,
+        moves: [
+          { uci: "g1f3", san: "Nf3", white: 3000, draws: 2000, black: 1000 },
+          { uci: "b1c3", san: "Nc3", white: 500, draws: 500, black: 1000 },
+        ],
+        topGames: [],
+      },
+    }),
+  );
+});
+
 const sq = (page: Page, s: string) => page.locator(`[data-square="${s}"]`).first();
 async function move(page: Page, from: string, to: string) {
   await sq(page, from).click();
@@ -339,6 +358,8 @@ test("your games against the repertoire: your deviations, and + adds the move", 
   await left.getByRole("button", { name: /Add 1\.d4/ }).click();
   await expect(page.getByTestId("move-tree").getByRole("button", { name: /d4/ })).toHaveAttribute("aria-current", "true");
   await expect(page.getByRole("region", { name: "Selected move" })).toContainText("1 game");
+  await expect(page.getByTestId("masters-here")).toContainText("masters 10k");
+  await expect(page.getByTestId("masters-here")).toContainText("60%");
   await page.getByRole("button", { name: "Your games" }).click();
   await expect(view.locator('[data-section="you-left"]')).toHaveCount(0);
 });
@@ -355,6 +376,9 @@ test("Unprepared lines goes through whole openings one position at a time", asyn
   const panel = page.getByTestId("unprepared");
   const family = (await panel.locator(".kicker").first().textContent())!.trim();
   expect(family.length).toBeGreaterThan(0);
+  // master games for the position, and per move
+  await expect(panel.getByTestId("masters-gap")).toContainText("masters 10k games");
+  await expect(panel.getByRole("list")).toContainText("6k");
 
   // answer with the main move: it is saved to "vs <opening>" and the next position stays in that opening, deeper
   const before = (await panel.locator("h2").textContent())!;

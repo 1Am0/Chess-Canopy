@@ -28,6 +28,7 @@ import { GamesReportProvider, useGamesReport } from "@/components/repertoire/gam
 import { ScoreChip } from "@/components/explorer/MoveRow";
 import { usePageHref } from "@/components/layout/Header";
 import { familiesOf } from "@/lib/repertoire/gaps";
+import { compact, masterScore, useMasters } from "@/lib/masters";
 import { isSkipped, useGaps, useSkips } from "@/components/unprepared/use-gaps";
 
 /** Link to the Unprepared lines page, with how many openings still have common replies you have no answer for. */
@@ -297,6 +298,7 @@ function Notes({ ch }: { ch: Chapter }) {
   const [text, setText] = useState(node?.comment ?? "");
   useEffect(() => setText(ch.nodes[nodeId]?.comment ?? ""), [nodeId, ch.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const parents = useMemo(() => parentMap(ch), [ch]);
+  const masters = useMasters(node && nodeId !== ROOT ? node.fen : null);
   if (!node) return null;
   const isRoot = nodeId === ROOT;
   const parent = parents.get(nodeId);
@@ -323,6 +325,16 @@ function Notes({ ch }: { ch: Chapter }) {
             <span className="ml-2 inline-flex items-center gap-1.5 align-middle font-sans text-xs text-muted-foreground" title="Your games that reached this position while following your prep, and your score from there">
               {here.games} {here.games === 1 ? "game" : "games"}
               <ScoreChip sc={here.points / here.games} total={here.games} />
+            </span>
+          )}
+          {masters.status === "ready" && masters.data.games > 0 && (
+            <span
+              className="ml-2 inline-flex items-center gap-1.5 align-middle font-sans text-xs text-muted-foreground"
+              title={`Master games (2200+, over the board) that reached this position, and ${ch.side === "white" ? "White" : "Black"}'s score`}
+              data-testid="masters-here"
+            >
+              masters {compact(masters.data.games)}
+              <ScoreChip sc={masterScore(masters.data, ch.side)} total={masters.data.games} />
             </span>
           )}
         </p>
