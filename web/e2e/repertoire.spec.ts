@@ -296,3 +296,25 @@ test("right-click a move for its options", async ({ page, context }) => {
   await expect(tree.getByRole("button", { name: /Nf3/ })).toHaveCount(0);
   await expect(tree.getByRole("button", { name: /Bc4/ })).toBeVisible();
 });
+
+test("moves make sounds on the Repertoire page too", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __taps: number; AudioContext: typeof AudioContext };
+    w.__taps = 0;
+    const src = w.AudioContext.prototype.createBufferSource;
+    w.AudioContext.prototype.createBufferSource = function (this: AudioContext) {
+      w.__taps++;
+      return src.call(this);
+    };
+  });
+  const taps = () => page.evaluate(() => (window as unknown as { __taps: number }).__taps);
+  await page.goto("/repertoire");
+  await page.getByRole("button", { name: "New chapter" }).first().click();
+  await page.getByLabel("New chapter name").fill("Sounds");
+  await page.keyboard.press("Enter");
+  await move(page, "e2", "e4");
+  await expect.poll(taps).toBeGreaterThan(0);
+  const after = await taps();
+  await page.getByRole("button", { name: "Previous move" }).click();
+  await expect.poll(taps).toBeGreaterThan(after);
+});

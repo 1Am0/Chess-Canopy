@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useAppBootstrap } from "@/hooks/use-app-bootstrap";
+import { useRepertoireSounds } from "@/hooks/use-repertoire-sounds";
 import { useExplorerStore } from "@/lib/store";
 import { useRepertoire } from "@/lib/repertoire/store";
 import { Header } from "@/components/layout/Header";
@@ -23,6 +24,7 @@ import { usePersistentStorage } from "@/hooks/use-persistent-storage";
 /** The Repertoire page: your hand-built openings, in the explorer's frame (desk, rail, board column and sheet). */
 export function RepertoireShell() {
   useAppBootstrap();
+  useRepertoireSounds();
   const ready = useExplorerStore((s) => s.ready);
   const hasPlayers = useExplorerStore((s) => s.players.length > 0);
   const loaded = useRepertoire((s) => s.loaded);
