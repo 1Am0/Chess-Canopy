@@ -16,7 +16,7 @@ export type GamesReport =
 const Ctx = createContext<GamesReport>({ status: "loading" });
 
 /** Your games for the players picked in the explorer, loaded once per selection (and again after an import). */
-function useGames(): { games: Game[] | null; none: boolean } {
+export function useGames(): { games: Game[] | null; none: boolean } {
   const ready = useExplorerStore((s) => s.ready);
   const players = useExplorerStore((s) => s.players);
   const selected = useExplorerStore((s) => s.selected);

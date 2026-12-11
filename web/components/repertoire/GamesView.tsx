@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { usePageHref } from "@/components/layout/Header";
 import { Plus, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptySpecimen } from "@/components/field";
@@ -19,11 +21,6 @@ function numberAt(fen: string): string {
 }
 
 const SECTIONS = [
-  {
-    kind: "they-left" as const,
-    title: "Replies you haven't prepared",
-    hint: "Your opponents played these and your chapters have no answer. Add the move, then play your reply.",
-  },
   {
     kind: "you-left" as const,
     title: "Where you played something else",
@@ -141,6 +138,7 @@ export function GamesView() {
   const side = useRepertoire((s) => s.side);
   const setUi = useExplorerStore((s) => s.setUi);
   const Side = side === "white" ? "White" : "Black";
+  const unpreparedHref = usePageHref("/unprepared");
 
   if (r.status === "no-players") {
     return (
@@ -162,7 +160,7 @@ export function GamesView() {
   if (!report.games)
     return <p className="py-2 text-sm text-muted-foreground">None of your games {filtered ? "matching the explorer's filters " : ""}were played as {Side}.</p>;
 
-  const none = !report.theyLeft.length && !report.youLeft.length && !report.ends.length;
+  const none = !report.youLeft.length && !report.ends.length && !report.theyLeft.length;
   return (
     <div className="space-y-4" data-testid="games-view">
       <p className="text-sm">
@@ -179,9 +177,19 @@ export function GamesView() {
         <p className="text-sm text-muted-foreground">Every game stayed inside your prep until it ended.</p>
       ) : (
         SECTIONS.map((s) => (
-          <Section key={s.kind} {...s} groups={s.kind === "they-left" ? report.theyLeft : s.kind === "you-left" ? report.youLeft : report.ends} />
+          <Section key={s.kind} {...s} groups={s.kind === "you-left" ? report.youLeft : report.ends} />
         ))
       )}
+      <p className="border-t border-rule pt-3 text-sm text-muted-foreground">
+        {report.theyLeft.length > 0 && (
+          <>
+            Your opponents played {report.theyLeft.length} {report.theyLeft.length === 1 ? "reply" : "replies"} you have no answer for.{" "}
+          </>
+        )}
+        <Link href={unpreparedHref} className="font-medium text-primary underline-offset-4 hover:underline">
+          Go through your unprepared lines
+        </Link>
+      </p>
     </div>
   );
 }

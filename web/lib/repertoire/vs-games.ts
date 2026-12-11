@@ -22,7 +22,7 @@ export interface Spot {
   nodeId: string;
 }
 
-interface Entry {
+export interface Entry {
   /** You are to move here. */
   yours: boolean;
   /** Prepared moves from here: normalised SAN → SAN as written in the chapter. */
@@ -68,7 +68,7 @@ export interface Report {
   keyOf: Map<string, Map<string, string>>;
 }
 
-function clone(fb: FastBoard): FastBoard {
+export function clone(fb: FastBoard): FastBoard {
   const c = new FastBoard();
   c.b.set(fb.b);
   c.turn = fb.turn;
@@ -79,7 +79,7 @@ function clone(fb: FastBoard): FastBoard {
 }
 
 /** A position key: pieces, side to move and castling rights (en passant is left out on purpose). */
-function keyOf(fb: FastBoard): string {
+export function keyOf(fb: FastBoard): string {
   let s = "";
   for (let i = 0; i < 64; i++) s += String.fromCharCode(fb.b[i] + 80);
   return `${s}${fb.turn}${fb.castle}`;

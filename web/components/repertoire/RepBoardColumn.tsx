@@ -33,7 +33,7 @@ const group = "flex items-center";
  * The explorer's board column, line for line: player strips above and below, the engine bar beside the board, and the
  * controls under it, so the board is the same size and in the same place on both pages.
  */
-function Mat({ fen, orientation, side, board, children }: { fen: string; orientation: Color; side: Color; board: React.ReactNode; children?: React.ReactNode }) {
+export function Mat({ fen, orientation, side, board, children }: { fen: string; orientation: Color; side: Color; board: React.ReactNode; children?: React.ReactNode }) {
   const opp: Color = side === "white" ? "black" : "white";
   const bottomIsYou = orientation === side;
   return (

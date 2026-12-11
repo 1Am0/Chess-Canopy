@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ChartNoAxesColumn, Check, Download, Dumbbell, MoreHorizontal, Pencil, Plus, Star, Trash2, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChartNoAxesColumn, Check, Download, Dumbbell, MoreHorizontal, Pencil, Plus, ShieldAlert, Star, Trash2, Upload, X } from "lucide-react";
+import Link from "next/link";
 import type { Color } from "@/lib/engine/types";
 import { cardIds, dueCount, dueIn } from "@/lib/repertoire/drill";
 import { chapterToPgn } from "@/lib/repertoire/pgn";
@@ -25,6 +26,32 @@ import { DrillPanel } from "@/components/repertoire/DrillPanel";
 import { GamesView } from "@/components/repertoire/GamesView";
 import { GamesReportProvider, useGamesReport } from "@/components/repertoire/games-report";
 import { ScoreChip } from "@/components/explorer/MoveRow";
+import { usePageHref } from "@/components/layout/Header";
+import { familiesOf } from "@/lib/repertoire/gaps";
+import { isSkipped, useGaps, useSkips } from "@/components/unprepared/use-gaps";
+
+/** Link to the Unprepared lines page, with how many openings still have common replies you have no answer for. */
+function UnpreparedLink({ side }: { side: Color }) {
+  const href = usePageHref("/unprepared");
+  const { gaps } = useGaps(side);
+  const { skips } = useSkips();
+  const n = useMemo(() => (gaps ? familiesOf(gaps.filter((g) => !isSkipped(g, skips))).length : 0), [gaps, skips]);
+  const label = n ? `Unprepared lines: ${n} ${n === 1 ? "opening" : "openings"} with replies you have not prepared` : "Unprepared lines";
+  return (
+    <IconTip label={label}>
+      <Button asChild size="icon" variant="ghost" className="relative size-9">
+        <Link href={href} aria-label={n ? `Unprepared lines, ${n}` : "Unprepared lines"}>
+          <ShieldAlert />
+          {n > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-[var(--stamp,oklch(0.6_0.17_35))] px-1 font-mono text-[10px] leading-4 text-white tabular-nums">
+              {n > 99 ? "99+" : n}
+            </span>
+          )}
+        </Link>
+      </Button>
+    </IconTip>
+  );
+}
 
 const SIDES: { id: Color; label: string; glyph: string }[] = [
   { id: "white", label: "White", glyph: "♔" },
@@ -197,6 +224,7 @@ function Toolbar({ edit, setEdit, view, setView }: { edit: Edit; setEdit: (e: Ed
           </SelectItem>
         </SelectContent>
       </Select>
+      <UnpreparedLink side={side} />
       <IconTip label={view === "games" ? "Back to the moves" : `Compare your ${side} chapters with your games`}>
         <Button size="icon" variant={view === "games" ? "secondary" : "ghost"} className="size-9" aria-pressed={view === "games"} aria-label="Your games" onClick={() => setView(view === "games" ? "tree" : "games")}>
           <ChartNoAxesColumn />

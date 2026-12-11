@@ -7,6 +7,7 @@ import * as dbm from "../db";
 import { cardIds, cardOf, drillTrees, dueBelow, dueCount, migrateCards, newCard, pickReply, review } from "./drill";
 import { chapterFromGame, gameName, gameSide, mergeGame, type ParsedGame } from "./pgn";
 import {
+  addLine,
   addMove,
   clearShapes,
   deleteNode,
@@ -18,6 +19,7 @@ import {
   toggleShape,
 } from "./tree";
 import { ROOT, type Card, type Chapter, type Shape } from "./types";
+import { START_FEN } from "../importers/standard";
 
 export type Mode = "build" | "drill";
 export type ImportTab = "studies" | "link" | "pgn";
@@ -76,6 +78,8 @@ export interface RepertoireState {
   /** Delete every chapter (both sides) and all drill history. */
   deleteAll: () => Promise<void>;
   moveChapter: (id: string, dir: -1 | 1) => void;
+  /** Add a line from the start to the side's chapter called `name` (made if missing); returns that chapter. */
+  addLineTo: (side: Color, name: string, sans: string[]) => Chapter | null;
   importGames: (games: ParsedGame[], opts: { side: Color | "auto"; into: "new" | string; source?: string; sources?: (string | undefined)[]; names?: (string | undefined)[] }) => number;
 
   go: (nodeId: string) => void;
@@ -306,6 +310,18 @@ export const useRepertoire = create<RepertoireState>()((set, get) => {
       dbm.putChapters(changed).catch(() => {});
     },
 
+    addLineTo: (side, name, sans) => {
+      const have = get().chapters.find((c) => c.side === side && c.name === name && c.nodes[ROOT].fen === START_FEN);
+      const base = have ?? emptyChapter(side, name, Math.max(-1, ...sideChapters(side).map((c) => c.order)) + 1);
+      const r = addLine(base, ROOT, sans);
+      if (r.added < sans.length) return null; // an illegal move: change nothing
+      if (have) update(r.chapter);
+      else {
+        set((s) => ({ chapters: [...s.chapters, r.chapter] }));
+        persist(r.chapter);
+      }
+      return r.chapter;
+    },
     importGames: (games, { side, into, source, sources, names }) => {
       if (!games.length) return 0;
       if (into !== "new") {

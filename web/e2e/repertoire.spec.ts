@@ -320,7 +320,7 @@ test("moves make sounds on the Repertoire page too", async ({ page }) => {
   await expect.poll(taps).toBeGreaterThan(after);
 });
 
-test("your games against the repertoire: gaps, your deviations, and + adds the move", async ({ page }) => {
+test("your games against the repertoire: your deviations, and + adds the move", async ({ page }) => {
   await importSampleJson(page); // White: 1.e4 e5 2.Nf3 Nc6 (won) and 1.d4 (lost); Black: 1.Nf3
   await page.goto("/repertoire");
   await page.getByRole("button", { name: "New chapter" }).first().click();
@@ -331,15 +331,47 @@ test("your games against the repertoire: gaps, your deviations, and + adds the m
   await page.getByRole("button", { name: "Your games" }).click();
   const view = page.getByTestId("games-view");
   await expect(view).toContainText("1 of your 2 White games used this repertoire");
-  const gaps = view.locator('[data-section="they-left"]');
-  await expect(gaps).toContainText("They played 2…Nc6");
-  await expect(gaps).toContainText("After 1. e4 e5 2. Nf3");
-  await expect(view.locator('[data-section="you-left"]')).toContainText("You played 1.d4, prep is 1.e4");
+  await expect(view).toContainText("Your opponents played 1 reply you have no answer for");
+  const left = view.locator('[data-section="you-left"]');
+  await expect(left).toContainText("You played 1.d4, prep is 1.e4");
 
-  // + adds 2...Nc6 to the chapter and shows it in the tree, where the board waits for your reply
-  await gaps.getByRole("button", { name: /Add 2…Nc6/ }).click();
-  await expect(page.getByTestId("move-tree").getByRole("button", { name: /Nc6/ })).toHaveAttribute("aria-current", "true");
+  // + adds 1.d4 to the chapter as a side line and shows it in the tree
+  await left.getByRole("button", { name: /Add 1\.d4/ }).click();
+  await expect(page.getByTestId("move-tree").getByRole("button", { name: /d4/ })).toHaveAttribute("aria-current", "true");
   await expect(page.getByRole("region", { name: "Selected move" })).toContainText("1 game");
   await page.getByRole("button", { name: "Your games" }).click();
-  await expect(view.locator('[data-section="they-left"]')).toHaveCount(0);
+  await expect(view.locator('[data-section="you-left"]')).toHaveCount(0);
+});
+
+test("Unprepared lines goes through whole openings one position at a time", async ({ page }) => {
+  await page.goto("/repertoire");
+  await page.getByRole("button", { name: "New chapter" }).first().click();
+  await page.getByLabel("New chapter name").fill("Open games");
+  await page.keyboard.press("Enter");
+  for (const [a, b] of [["e2", "e4"], ["e7", "e5"]]) await move(page, a, b);
+
+  await page.getByRole("link", { name: /Unprepared lines, \d+/ }).click();
+  await expect(page).toHaveURL(/\/unprepared/);
+  const panel = page.getByTestId("unprepared");
+  const family = (await panel.locator(".kicker").first().textContent())!.trim();
+  expect(family.length).toBeGreaterThan(0);
+
+  // answer with the main move: it is saved to "vs <opening>" and the next position stays in that opening, deeper
+  const before = (await panel.locator("h2").textContent())!;
+  await panel.getByRole("list").getByRole("button").first().click();
+  await expect(panel).toContainText(`to “vs ${family}”`);
+  await expect(panel.locator(".kicker").first()).toHaveText(family);
+  const after = (await panel.locator("h2").textContent())!;
+  expect(after).not.toBe(before);
+  expect(after.length).toBeGreaterThan(before.length);
+
+  // skipping the opening moves on to another one
+  await panel.getByRole("button", { name: `Skip ${family}` }).click();
+  await expect(panel.locator(".kicker").first()).not.toHaveText(family);
+  await expect(panel).toContainText("skipped");
+
+  // the answer is in the repertoire
+  await page.getByRole("link", { name: "Repertoire" }).first().click();
+  await page.getByRole("combobox").first().click();
+  await expect(page.getByRole("option", { name: new RegExp(`vs ${family}`) })).toBeVisible();
 });

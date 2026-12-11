@@ -22,7 +22,7 @@ const ACTIVE = "bg-[color-mix(in_oklab,var(--primary)_14%,transparent)] text-ink
  * `?side=` link), and then it is the store's side, so that is what the link carries; otherwise the shared, persisted
  * store already holds it.
  */
-export function usePageHref(path: "/" | "/repertoire"): string {
+export function usePageHref(path: "/" | "/repertoire" | "/unprepared"): string {
   const side = useExplorerStore((s) => s.filters.color ?? "white");
   const explicit = useExplorerStore((s) => s.sideExplicit);
   return explicit ? `${path}?side=${side}` : path;
