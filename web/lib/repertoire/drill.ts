@@ -80,6 +80,12 @@ function dueUnder(ch: Chapter, parentId: string | null, id: string, cards: Map<s
   return c;
 }
 
+/** Due cards anywhere below `nodeId`. */
+export function dueBelow(ch: Chapter, nodeId: string, cards: Map<string, Card>, now = Date.now()): number {
+  const memo = new Map<string, number>();
+  return (ch.nodes[nodeId]?.children ?? []).reduce((sum, k) => sum + dueUnder(ch, nodeId, k, cards, now, memo), 0);
+}
+
 /**
  * The opponent's reply in a drill at `nodeId` (the opponent to move): among its prepared replies, one leading to the
  * most due cards (ties broken by `rand`); when nothing below is due, a random one. Null at the end of a line.

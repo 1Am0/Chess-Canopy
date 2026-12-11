@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { toast } from "sonner";
 import type { Color } from "../engine/types";
 import * as dbm from "../db";
-import { cardOf, drillTrees, dueCount, migrateCards, newCard, pickReply, review } from "./drill";
+import { cardIds, cardOf, drillTrees, dueBelow, dueCount, migrateCards, newCard, pickReply, review } from "./drill";
 import { chapterFromGame, gameName, gameSide, mergeGame, type ParsedGame } from "./pgn";
 import {
   addMove,
@@ -31,8 +31,13 @@ export interface DrillState {
   tree: Chapter | null;
   /** Position on the board. */
   nodeId: string;
-  /** your-turn: waiting for your move; opponent: the board is about to reply; wrong: you missed, the answer is shown; done: end of the line. */
-  phase: "your-turn" | "opponent" | "wrong" | "done" | "empty";
+  /**
+   * your-turn: waiting for your move; opponent: the board is about to reply; wrong: you missed, the answer is shown;
+   * done: end of the line; finished: every move in the drill was asked this session.
+   */
+  phase: "your-turn" | "opponent" | "wrong" | "done" | "empty" | "finished";
+  /** Your moves (card ids) already asked this session: the board plays them for you instead of asking again. */
+  asked: string[];
   /** Your moves at `nodeId` already graded in this line (graded once per position). */
   graded: boolean;
   /** The move you tried last (shown in red when wrong). */
@@ -119,17 +124,56 @@ export const useRepertoire = create<RepertoireState>()((set, get) => {
 
   /** Begin a line of a drill in `tree` from its root. */
   const drillLine = (scope: string, trees: Chapter[], tree: Chapter | null, prev: DrillState | null): DrillState => {
-    const base = { scope, trees, tree, nodeId: ROOT, graded: false, tried: null, correct: prev?.correct ?? 0, wrong: prev?.wrong ?? 0, lines: prev?.lines ?? 0 };
+    const asked = prev?.asked ?? [];
+    const base = { scope, trees, tree, nodeId: ROOT, graded: false, tried: null, correct: prev?.correct ?? 0, wrong: prev?.wrong ?? 0, lines: prev?.lines ?? 0, asked };
     if (!tree) return { ...base, phase: "empty" };
+    const done = new Set(asked);
+    if (trees.every((t) => [...cardIds([t])].every((id) => done.has(id)))) return { ...base, phase: asked.length ? "finished" : "empty" };
     const root = tree.nodes[ROOT];
     const yourTurn = (root.fen.split(" ")[1] === "w") === (tree.side === "white");
-    return { ...base, phase: yourTurn ? "your-turn" : "opponent" };
+    return skipAsked({ ...base, phase: yourTurn ? "your-turn" : "opponent" });
+  };
+
+  /** Your move here was already asked this session: play it for you and go on to the opponent's reply. */
+  const skipAsked = (d: DrillState): DrillState => {
+    const t = d.tree;
+    if (!t || d.phase !== "your-turn") return d;
+    const node = t.nodes[d.nodeId];
+    const done = new Set(d.asked);
+    const known = node.children.find((c) => {
+      const id = cardOf(t, node, t.nodes[c]);
+      return id != null && done.has(id);
+    });
+    if (!known) return d;
+    const end = t.nodes[known].children.length === 0;
+    return { ...d, nodeId: known, phase: end ? "done" : "opponent", graded: false, tried: null, lines: end ? d.lines + 1 : d.lines };
+  };
+
+  /**
+   * The cards as the drill sees them: moves asked this session count as not due. With `fresh`, every move not yet
+   * asked counts as due, so once nothing is due the drill still steers to moves you have not seen this session.
+   */
+  const drillCards = (asked: string[], fresh = false): Map<string, Card> => {
+    const cards = get().cards;
+    if (!asked.length && !fresh) return cards;
+    const done = new Set(asked);
+    const view = new Map<string, Card>();
+    for (const [id, c] of cards) view.set(id, done.has(id) ? { ...c, due: Number.MAX_SAFE_INTEGER } : fresh ? { ...c, due: 0 } : c);
+    return view;
+  };
+
+  /** Mark your moves at `nodeId` as asked this session. */
+  const markAsked = (d: DrillState, t: Chapter, nodeId: string): string[] => {
+    const node = t.nodes[nodeId];
+    const ids = node.children.map((c) => cardOf(t, node, t.nodes[c])).filter((x): x is string => x != null && !d.asked.includes(x));
+    return ids.length ? [...d.asked, ...ids] : d.asked;
   };
 
   /** The tree to drill next: the one with the most due moves, else a random one. */
-  const pickTree = (trees: Chapter[]): Chapter | null => {
+  const pickTree = (trees: Chapter[], asked: string[] = []): Chapter | null => {
     if (!trees.length) return null;
-    const cards = get().cards;
+    const due = drillCards(asked);
+    const cards = trees.some((t) => dueCount(t, due) > 0) ? due : drillCards(asked, true);
     let best: Chapter | null = null;
     let bestN = 0;
     for (const t of trees) {
@@ -378,39 +422,41 @@ export const useRepertoire = create<RepertoireState>()((set, get) => {
       if (!d || !t || (d.phase !== "your-turn" && d.phase !== "wrong")) return;
       const node = t.nodes[d.nodeId];
       const hit = node.children.find((c) => t.nodes[c].san === san);
+      const asked = markAsked(d, t, d.nodeId);
       if (!hit) {
         if (!d.graded) for (const c of node.children) grade(t, d.nodeId, c, false);
-        set({ drill: { ...d, phase: "wrong", tried: san, graded: true, wrong: d.graded ? d.wrong : d.wrong + 1 } });
+        set({ drill: { ...d, asked, phase: "wrong", tried: san, graded: true, wrong: d.graded ? d.wrong : d.wrong + 1 } });
         return;
       }
       if (!d.graded) grade(t, d.nodeId, hit, true);
       const correct = d.graded ? d.correct : d.correct + 1;
       const end = t.nodes[hit].children.length === 0;
-      set({ drill: { ...d, nodeId: hit, phase: end ? "done" : "opponent", graded: false, tried: null, correct, lines: end ? d.lines + 1 : d.lines } });
+      set({ drill: { ...d, asked, nodeId: hit, phase: end ? "done" : "opponent", graded: false, tried: null, correct, lines: end ? d.lines + 1 : d.lines } });
     },
     drillOpponent: () => {
       const d = get().drill;
       const t = d?.tree;
       if (!d || !t || d.phase !== "opponent") return;
-      const reply = pickReply(t, d.nodeId, get().cards);
+      const due = drillCards(d.asked);
+      const reply = pickReply(t, d.nodeId, dueBelow(t, d.nodeId, due) > 0 ? due : drillCards(d.asked, true));
       if (!reply) {
         set({ drill: { ...d, phase: "done", lines: d.lines + 1 } });
         return;
       }
       const end = t.nodes[reply].children.length === 0;
-      set({ drill: { ...d, nodeId: reply, phase: end ? "done" : "your-turn", graded: false, tried: null, lines: end ? d.lines + 1 : d.lines } });
+      set({ drill: skipAsked({ ...d, nodeId: reply, phase: end ? "done" : "your-turn", graded: false, tried: null, lines: end ? d.lines + 1 : d.lines }) });
     },
     drillReveal: () => {
       const d = get().drill;
       const t = d?.tree;
       if (!d || !t || d.phase !== "your-turn") return;
       for (const c of t.nodes[d.nodeId].children) grade(t, d.nodeId, c, false);
-      set({ drill: { ...d, phase: "wrong", tried: null, graded: true, wrong: d.wrong + 1 } });
+      set({ drill: { ...d, asked: markAsked(d, t, d.nodeId), phase: "wrong", tried: null, graded: true, wrong: d.wrong + 1 } });
     },
     drillNext: () => {
       const d = get().drill;
       if (!d) return;
-      set({ drill: drillLine(d.scope, d.trees, pickTree(d.trees), d) });
+      set({ drill: drillLine(d.scope, d.trees, pickTree(d.trees, d.asked), d) });
     },
     stopDrill: () => set({ mode: "build", drill: null }),
   };

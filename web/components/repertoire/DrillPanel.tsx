@@ -25,6 +25,7 @@ export function DrillPanel() {
   const cards = useRepertoire((s) => s.cards);
   const side = useRepertoire((s) => s.side);
   const next = useRepertoire((s) => s.drillNext);
+  const restart = useRepertoire((s) => s.startDrill);
   const reveal = useRepertoire((s) => s.drillReveal);
   const stop = useRepertoire((s) => s.stopDrill);
   const ch = drill?.tree ?? null;
@@ -55,6 +56,16 @@ export function DrillPanel() {
   if (drill.phase === "empty") {
     title = "Nothing to drill";
     body = <p className="text-sm text-muted-foreground">Add some moves to {drill.scope === "side" ? "your chapters" : "this chapter"} first.</p>;
+  } else if (drill.phase === "finished") {
+    title = <span className="text-[var(--win-text)]">Every move reviewed</span>;
+    body = (
+      <div className="space-y-2">
+        <p className="text-sm text-muted-foreground">You went through each of your moves once this session.</p>
+        <Button onClick={() => restart(drill.scope)} variant="outline" className="w-full">
+          Go through them again
+        </Button>
+      </div>
+    );
   } else if (drill.phase === "your-turn") {
     title = drill.nodeId === ROOT ? "Your move. How do you start?" : "Your move";
   } else if (drill.phase === "opponent") {

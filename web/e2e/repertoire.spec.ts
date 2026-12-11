@@ -169,6 +169,14 @@ test("drilling all chapters asks shared lines once and counts each move once", a
   await move(page, "c2", "c3");
   await expect(page.getByRole("heading", { name: "Line complete" })).toBeVisible();
   await expect(page.getByText("4 moves · 1 due")).toBeVisible(); // only the other line's 3.c3 is left
+  // next line: e4 and Nf3 were asked already, so the board plays them and asks only 3.c3
+  await page.getByRole("button", { name: "Next line" }).click();
+  await expect(page.getByRole("img", { name: /after 2\.\.\./ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your move" })).toBeVisible();
+  await move(page, "c2", "c3");
+  await expect(page.getByRole("heading", { name: "Line complete" })).toBeVisible();
+  await page.getByRole("button", { name: "Next line" }).click();
+  await expect(page.getByRole("heading", { name: "Every move reviewed" })).toBeVisible();
 });
 
 test("the chapter picker adds chapters, and Delete all chapters resets both sides", async ({ page }) => {
